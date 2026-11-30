@@ -35,6 +35,8 @@ Phases 4-7 (testing, bug hunt, comparison, re-test). Newest results at the top o
 | 15 | **Production E2E** | **Taps before a screen finished hydrating were silently lost** (table tap, Send to kitchen, Ask): on the slower production link the button was visible but React was not attached yet; "Ask" even did a native form submit and reloaded the page. A captain on a slow phone would tap and nothing would happen | Every interactive control (tables, menu tiles, send/print/settle, online-order buttons, KDS bump, guest QR buttons, ask) is disabled until hydration (`useHydrated`), so it visibly waits instead of dropping the tap |
 | 16 | Production timing | Sending a KOT took ~3.5 s on production: one stock upsert per ingredient × ~60 ms round trip to the interim Singapore DB | All stock changes of a KOT in one batched upsert (rows in ingredient order, so the deadlock fix stays); races re-run green |
 | 17 | Production timing | Reports ran the item-sales query twice (items + categories) | Categories derived from the already-loaded items |
+| 18 | E2E (1280 px window) | On the order page the menu tiles overflowed into the order column and covered **Cancel order**: the tile grid used viewport breakpoints while its column is much narrower than the viewport | Tile grid sized by its container (`auto-fill, minmax(160px, 1fr)`), both columns `min-w-0` |
+| 19 | E2E hygiene | Each test run left the captain's test table occupied (captains cannot cancel sent items), so repeated runs ran out of free tables | The test ends with a manager cancelling that order |
 
 ## Bug-hunt checklist
 
