@@ -14,6 +14,7 @@ import { ItemDialog, needsDialog, quickLine, type CartLine } from "./item-dialog
 import { MenuBrowser } from "./menu-browser";
 import { ReasonDialog } from "./reason-dialog";
 import { useAct } from "./use-act";
+import { useHydrated } from "@/components/use-hydrated";
 
 export type ComposerPerms = { cancelSent: boolean; complimentary: boolean; printBill: boolean };
 export type TableOption = { id: string; name: string; status: string; orderId: string | null };
@@ -38,7 +39,10 @@ export function OrderComposer({ order, catalog, perms, reasons, tables, layout, 
   const [moveOpen, setMoveOpen] = React.useState(false);
   const [splitOpen, setSplitOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(layout === "desktop");
-  const [act, pending] = useAct();
+  const [act, actPending] = useAct();
+  const hydrated = useHydrated();
+  // Buttons stay disabled until this screen is interactive, so early taps are not lost.
+  const pending = actPending || !hydrated;
   const storageKey = `rms-cart-${order.id}`;
 
   // Unsent cart survives an accidental refresh or a dropped connection on the captain's phone.
@@ -252,9 +256,9 @@ export function OrderComposer({ order, catalog, perms, reasons, tables, layout, 
   return (
     <>
       {layout === "desktop" ? (
-        <div className="grid min-h-0 gap-4 lg:grid-cols-[minmax(0,1fr)_400px]">
-          <div className="min-h-0">{open ? <MenuBrowser catalog={catalog} onPick={pick} /> : <p className="rounded-lg border bg-white p-6 text-sm text-muted-foreground">The bill is printed. Reopen it (manager) to add items.</p>}</div>
-          <div>{body}</div>
+        <div className="grid min-h-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
+          <div className="min-h-0 min-w-0">{open ? <MenuBrowser catalog={catalog} onPick={pick} /> : <p className="rounded-lg border bg-white p-6 text-sm text-muted-foreground">The bill is printed. Reopen it (manager) to add items.</p>}</div>
+          <div className="min-w-0">{body}</div>
         </div>
       ) : (
         <div className={cn("min-w-0", open && "pb-24")}>

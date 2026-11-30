@@ -32,6 +32,9 @@ Phases 4-7 (testing, bug hunt, comparison, re-test). Newest results at the top o
 | 12 | Lint (React compiler rules) | Dialogs reset their state in effects (cascading renders); a component defined inside render on the printed bill; `Date.now()` in render | Remount with `key`, hoisted component, `nowMs()` helper |
 | 13 | Build | A route file exported a helper (`csvCell`), which Next rejects at build time | Moved to `lib/csv.ts` |
 | 14 | Seed review | Two outlets produced the same aggregator external id on the same day (unique violation) | Outlet code in demo external ids |
+| 15 | **Production E2E** | **Taps before a screen finished hydrating were silently lost** (table tap, Send to kitchen, Ask): on the slower production link the button was visible but React was not attached yet; "Ask" even did a native form submit and reloaded the page. A captain on a slow phone would tap and nothing would happen | Every interactive control (tables, menu tiles, send/print/settle, online-order buttons, KDS bump, guest QR buttons, ask) is disabled until hydration (`useHydrated`), so it visibly waits instead of dropping the tap |
+| 16 | Production timing | Sending a KOT took ~3.5 s on production: one stock upsert per ingredient × ~60 ms round trip to the interim Singapore DB | All stock changes of a KOT in one batched upsert (rows in ingredient order, so the deadlock fix stays); races re-run green |
+| 17 | Production timing | Reports ran the item-sales query twice (items + categories) | Categories derived from the already-loaded items |
 
 ## Bug-hunt checklist
 
@@ -55,9 +58,14 @@ Phases 4-7 (testing, bug hunt, comparison, re-test). Newest results at the top o
 | CI (GitHub Actions: lint, typecheck, unit incl. races, migrate+seed twice, build, E2E on real Postgres) | **green** (60/60 unit, 30/30 E2E on the first CI run) |
 | E2E against production | pending |
 
+## Performance (production, interim database)
+
+Measured with `node scripts/perf-nav.mjs https://restaurant-ms-sable.vercel.app` (full page loads from Kanpur, owner login, 2 rounds): most screens 0.3-0.9 s; Reports (60-day aggregates) ~2.2 s; AI insights ~1.2 s. Vercel logs show each request paying a **~360-500 ms TLS connect** to the interim Prisma Postgres in Singapore (the pool is recycled after 5 s idle to avoid dead sockets on frozen serverless instances, a Gym MS lesson). With Supabase in Mumbai (same region as the functions) the connect drops to tens of ms and each query to ~1-2 ms, so these numbers should fall sharply after `scripts/switch-to-supabase.sh`; re-measure then.
+
 ## Known limitations / open issues
 
-- Interim database is a temporary Prisma Postgres in Singapore (~60 ms per query from Mumbai); claim it before 3 Dec 2026 17:57 IST or attach Supabase (one command).
+- Interim database is a temporary Prisma Postgres in Singapore (~60 ms per query and ~0.4 s per new connection from Mumbai); claim it before 3 Dec 2026 17:57 IST or attach Supabase (one command).
+- No offline mode: if the internet drops, billing stops (only the captain's unsent cart is kept on the phone).
 - Swiggy/Zomato are simulated: real orders need an integration partner posting to the signed webhook.
 - Printing uses the browser print dialog per device (no silent printing to network printers; a local print agent would be needed).
 - Rate limits are per serverless instance (in-memory).

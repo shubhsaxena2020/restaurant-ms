@@ -10,6 +10,7 @@ import { MenuBrowser } from "@/components/order/menu-browser";
 import { formatINR } from "@/lib/money";
 import type { Catalog, CatalogItem } from "@/server/views";
 import { guestOrderAction, guestRequestAction } from "@/actions/online";
+import { useHydrated } from "@/components/use-hydrated";
 
 type Placed = { id: string; at: number; status: string; summary: string };
 
@@ -19,6 +20,7 @@ export function GuestMenu({ token, brand, outlet, tableName, catalog, orderingEn
   const [open, setOpen] = React.useState(false);
   const [name, setName] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const hydrated = useHydrated();
   const [placed, setPlaced] = React.useState<Placed[]>([]);
   const key = `rms-guest-${token.slice(0, 12)}`;
 
@@ -91,13 +93,13 @@ export function GuestMenu({ token, brand, outlet, tableName, catalog, orderingEn
           {outlet.name} · Table <b className="text-white" data-testid="guest-table">{tableName}</b>
         </p>
         <div className="mt-3 grid grid-cols-3 gap-2">
-          <button onClick={() => request("waiter")} className="flex flex-col items-center gap-1 rounded-lg bg-white/10 py-2 text-xs" data-testid="call-waiter">
+          <button disabled={!hydrated} onClick={() => request("waiter")} className="flex flex-col items-center gap-1 rounded-lg bg-white/10 py-2 text-xs" data-testid="call-waiter">
             <BellRing className="size-4" /> Call waiter
           </button>
-          <button onClick={() => request("water")} className="flex flex-col items-center gap-1 rounded-lg bg-white/10 py-2 text-xs">
+          <button disabled={!hydrated} onClick={() => request("water")} className="flex flex-col items-center gap-1 rounded-lg bg-white/10 py-2 text-xs">
             <Droplets className="size-4" /> Water
           </button>
-          <button onClick={() => request("bill")} className="flex flex-col items-center gap-1 rounded-lg bg-white/10 py-2 text-xs">
+          <button disabled={!hydrated} onClick={() => request("bill")} className="flex flex-col items-center gap-1 rounded-lg bg-white/10 py-2 text-xs">
             <Receipt className="size-4" /> Bring bill
           </button>
         </div>

@@ -46,12 +46,11 @@ export async function applyStock(
   // Fixed lock order (by ingredient id) so concurrent KOTs touching overlapping ingredients never deadlock.
   const entries = [...a.changes].filter(([, q]) => q !== 0).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0));
   if (!entries.length) return;
-  for (const [ingredientId, delta] of entries) {
-    await db
-      .insert(stock)
-      .values({ outletId: a.outletId, ingredientId, qty: q3(delta) })
-      .onConflictDoUpdate({ target: [stock.outletId, stock.ingredientId], set: { qty: sql`${stock.qty} + ${q3(delta)}` } });
-  }
+  // One statement for all ingredients (rows in id order); `excluded.qty` is each row's delta.
+  await db
+    .insert(stock)
+    .values(entries.map(([ingredientId, delta]) => ({ outletId: a.outletId, ingredientId, qty: q3(delta) })))
+    .onConflictDoUpdate({ target: [stock.outletId, stock.ingredientId], set: { qty: sql`${stock.qty} + excluded.qty` } });
   await db.insert(stockMoves).values(
     entries.map(([ingredientId, delta]) => ({
       outletId: a.outletId,

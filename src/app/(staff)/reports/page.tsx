@@ -25,12 +25,11 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const to = valid(sp.to) ?? today;
   const from = valid(sp.from) ?? addDays(to, -29);
   const scope = { from, to, outletId };
-  const [sum, days, heat, items, cats, modes, chan, waste, staff, gst, recon, cons, leak] = await Promise.all([
+  const [sum, days, heat, items, modes, chan, waste, staff, gst, recon, cons, leak] = await Promise.all([
     st.salesSummary(db, scope),
     st.salesByDay(db, scope),
     st.hourHeatmap(db, scope),
     st.itemSales(db, scope),
-    st.byCategory(db, scope),
     st.byMode(db, scope),
     st.byChannel(db, scope),
     st.wastage(db, scope),
@@ -40,6 +39,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     st.consumptionValue(db, scope),
     st.leakage(db, scope),
   ]);
+  const cats = await st.byCategory(db, scope, items);
   const foodRev = items.reduce((s, i) => s + i.revenue, 0);
   const foodCost = items.reduce((s, i) => s + i.cost, 0);
   const wasteTotal = waste.reduce((s, w) => s + w.value, 0);

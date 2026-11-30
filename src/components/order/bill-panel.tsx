@@ -13,6 +13,7 @@ import type { OrderView } from "@/server/views";
 import { billCustomerAction, discountAction, redeemAction, reopenBillAction, serviceChargeAction, settleAction, voidBillAction } from "@/actions/service";
 import { ReasonDialog } from "./reason-dialog";
 import { useAct } from "./use-act";
+import { useHydrated } from "@/components/use-hydrated";
 
 export type BillPerms = { settle: boolean; discount: boolean; reopen: boolean; void: boolean; maxDiscountPct: number | null };
 export type BillConfig = { serviceChargeEnabled: boolean; serviceChargeBp: number; upiId: string; upiPayee: string; loyalty: { enabled: boolean; pointValuePaise: number; minRedeemPoints: number }; reasons: { discount: string[]; void: string[] }; brandName: string; eBill: Record<string, string> };
@@ -41,7 +42,9 @@ function Row({ label, value, strong, muted }: { label: React.ReactNode; value: n
 }
 
 function BillCard({ bill, order, perms, cfg }: { bill: Bill; order: OrderView; perms: BillPerms; cfg: BillConfig }) {
-  const [act, pending] = useAct();
+  const [act, actPending] = useAct();
+  const hydrated = useHydrated();
+  const pending = actPending || !hydrated;
   const [voidOpen, setVoidOpen] = React.useState(false);
   const [reopenOpen, setReopenOpen] = React.useState(false);
   const open = bill.status === "open" && order.status === "billed";
@@ -148,7 +151,9 @@ function BillCard({ bill, order, perms, cfg }: { bill: Bill; order: OrderView; p
 }
 
 function CustomerBox({ bill, order, cfg, perms }: { bill: Bill; order: OrderView; cfg: BillConfig; perms: BillPerms }) {
-  const [act, pending] = useAct();
+  const [act, actPending] = useAct();
+  const hydrated = useHydrated();
+  const pending = actPending || !hydrated;
   const [phone, setPhone] = React.useState(order.customer?.phone ?? "");
   const [name, setName] = React.useState(order.customer?.name ?? "");
   const [gstin, setGstin] = React.useState(bill.customerGstin);
@@ -181,7 +186,9 @@ function CustomerBox({ bill, order, cfg, perms }: { bill: Bill; order: OrderView
 }
 
 function DiscountBox({ bill, cfg, perms }: { bill: Bill; cfg: BillConfig; perms: BillPerms }) {
-  const [act, pending] = useAct();
+  const [act, actPending] = useAct();
+  const hydrated = useHydrated();
+  const pending = actPending || !hydrated;
   const [kind, setKind] = React.useState<"pct" | "flat">("pct");
   const [value, setValue] = React.useState("");
   const [reason, setReason] = React.useState(bill.discountReason || cfg.reasons.discount[0]);
@@ -217,7 +224,9 @@ function DiscountBox({ bill, cfg, perms }: { bill: Bill; cfg: BillConfig; perms:
 type TenderRow = { key: string; mode: "cash" | "upi" | "card" | "wallet" | "due"; amount: string; reference: string };
 
 function SettleBox({ bill, cfg }: { bill: Bill; cfg: BillConfig }) {
-  const [act, pending] = useAct();
+  const [act, actPending] = useAct();
+  const hydrated = useHydrated();
+  const pending = actPending || !hydrated;
   const due = bill.total - bill.paid;
   const rupees = (p: number) => (p / 100).toFixed(2).replace(/\.00$/, "");
   const [rows, setRows] = React.useState<TenderRow[]>([{ key: "a", mode: "upi", amount: rupees(due), reference: "" }]);
@@ -247,7 +256,7 @@ function SettleBox({ bill, cfg }: { bill: Bill; cfg: BillConfig }) {
       <p className="text-xs font-semibold text-stone-500 uppercase">Settle · due {formatINR(due, { decimals: "always" })}</p>
       <div className="flex flex-wrap gap-2">
         {MODES.map(([m, icon]) => (
-          <Button key={m} size="sm" variant={rows.length === 1 && rows[0].mode === m ? "default" : "outline"} onClick={() => quick(m)} data-testid={`pay-${m}`}>
+          <Button key={m} size="sm" disabled={pending} variant={rows.length === 1 && rows[0].mode === m ? "default" : "outline"} onClick={() => quick(m)} data-testid={`pay-${m}`}>
             {icon} {MODE_LABEL[m]}
           </Button>
         ))}

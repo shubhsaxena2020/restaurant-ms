@@ -85,8 +85,8 @@ export async function itemSales(db: DB, s: Scope): Promise<ItemSales[]> {
   return rows.map((r) => ({ itemId: r.item_id, name: r.name, category: r.category, qty: n(r.qty), revenue: n(r.revenue), cost: Math.round(n(r.cost)), price: n(r.price) }));
 }
 
-export async function byCategory(db: DB, s: Scope) {
-  const items = await itemSales(db, s);
+export async function byCategory(db: DB, s: Scope, preloaded?: ItemSales[]) {
+  const items = preloaded ?? (await itemSales(db, s));
   const m = new Map<string, { category: string; qty: number; revenue: number; cost: number }>();
   for (const i of items) {
     const c = m.get(i.category) ?? { category: i.category, qty: 0, revenue: 0, cost: 0 };

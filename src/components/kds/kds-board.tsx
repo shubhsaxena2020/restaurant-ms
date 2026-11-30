@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { KdsTicket } from "@/server/kitchen";
 import { bumpAction, recallAction } from "@/actions/online";
+import { useHydrated } from "@/components/use-hydrated";
 
 const TYPE: Record<string, string> = { dine_in: "Dine-in", takeaway: "Takeaway", delivery: "Delivery", online: "Online" };
 
@@ -35,6 +36,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
   const [now, setNow] = React.useState(() => Date.now());
   const seen = React.useRef<Set<string> | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
+  const hydrated = useHydrated();
 
   React.useEffect(() => {
     try {
@@ -161,7 +163,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
                 </ul>
                 <button
                   onClick={() => bump(t.id)}
-                  disabled={busy === t.id}
+                  disabled={busy === t.id || !hydrated}
                   className={cn("m-2 rounded-lg py-3 text-base font-bold disabled:opacity-60", t.kind === "cancel" ? "bg-red-600" : t.status === "new" ? "bg-sky-600" : "bg-emerald-600")}
                   data-testid="kds-bump"
                 >

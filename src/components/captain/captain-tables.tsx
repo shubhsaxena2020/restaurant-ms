@@ -12,6 +12,7 @@ import { cleanTableAction, openTableAction } from "@/actions/service";
 import { closeRequestAction } from "@/actions/online";
 import { TABLE_TONE } from "@/components/order/pos-sidebar";
 import { useAct, useAutoRefresh } from "@/components/order/use-act";
+import { useHydrated } from "@/components/use-hydrated";
 
 const REQ: Record<string, string> = { waiter: "Calling waiter", bill: "Wants the bill", water: "Needs water" };
 
@@ -25,6 +26,7 @@ function since(iso: string | null) {
 export function TablesBoard({ floors, tables, base, mine }: { floors: { id: string; name: string }[]; tables: FloorTable[]; base: "/captain/o" | "/orders"; mine?: string }) {
   const router = useRouter();
   const [act, pending] = useAct();
+  const hydrated = useHydrated();
   const [openFor, setOpenFor] = React.useState<FloorTable | null>(null);
   const [guests, setGuests] = React.useState(2);
   const [, tick] = React.useState(0);
@@ -73,6 +75,7 @@ export function TablesBoard({ floors, tables, base, mine }: { floors: { id: stri
           <button
             key={t.id}
             type="button"
+            disabled={!hydrated}
             onClick={() => tap(t)}
             className={cn("relative flex min-h-24 flex-col items-start rounded-xl border-2 p-2 text-left", TABLE_TONE[t.status], (t.requests.length > 0 || t.pendingQr > 0) && "attention", mine && t.captain === mine && "outline outline-2 outline-offset-1 outline-stone-900")}
             data-testid={`table-${t.name}`}

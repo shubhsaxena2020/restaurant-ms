@@ -6,9 +6,11 @@ import { FoodMark } from "@/components/kit";
 import { formatINR } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Catalog, CatalogItem } from "@/server/views";
+import { useHydrated } from "@/components/use-hydrated";
 
 /** Category chips + search + item tiles. `/` focuses search; Enter adds the first match. */
 export function MenuBrowser({ catalog, onPick, compact = false }: { catalog: Catalog; onPick: (item: CatalogItem) => void; compact?: boolean }) {
+  const hydrated = useHydrated();
   const [cat, setCat] = React.useState<string>("all");
   const [q, setQ] = React.useState("");
   const [veg, setVeg] = React.useState(false);
@@ -68,12 +70,12 @@ export function MenuBrowser({ catalog, onPick, compact = false }: { catalog: Cat
           </button>
         ))}
       </div>
-      <div className={cn("grid content-start gap-2 overflow-y-auto pb-2", compact ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-3 xl:grid-cols-4")} data-testid="menu-items">
+      <div className={cn("grid content-start gap-2 overflow-y-auto pb-2", compact ? "grid-cols-1" : "grid-cols-[repeat(auto-fill,minmax(160px,1fr))]")} data-testid="menu-items">
         {items.map((it) => (
           <button
             key={it.id}
             type="button"
-            disabled={!it.available}
+            disabled={!it.available || !hydrated}
             onClick={() => onPick(it)}
             className={cn(
               "flex items-start gap-2 rounded-lg border bg-white p-2.5 text-left transition hover:border-[var(--brand)] hover:shadow-sm disabled:cursor-not-allowed disabled:opacity-50",

@@ -7,10 +7,12 @@ import { Button } from "@/components/ui/button";
 import { EngineNote, StatusBadge } from "@/components/kit";
 import type { Answer } from "@/server/ai";
 import { askAction, reviewDraftAction, saveReplyAction } from "@/actions/ai";
+import { useHydrated } from "@/components/use-hydrated";
 
 const SUGGESTIONS = ["What were sales yesterday?", "Top items this week", "Which dishes are not selling this month?", "When are we busiest?", "Food cost last 30 days", "How much did we waste this month?", "Swiggy vs Zomato vs dine-in this month", "Who is the best captain this month?", "Low stock", "Discounts last week"];
 
 export function AskData({ llm }: { llm: boolean }) {
+  const hydrated = useHydrated();
   const [q, setQ] = React.useState("");
   const [busy, setBusy] = React.useState(false);
   const [answers, setAnswers] = React.useState<{ q: string; a: Answer }[]>([]);
@@ -39,13 +41,13 @@ export function AskData({ llm }: { llm: boolean }) {
         }}
       >
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Ask in plain English or Hinglish, e.g. “kal ki sales kitni thi?”" className="h-10 min-w-0 flex-1 rounded-lg border bg-white px-3 text-sm" aria-label="Question" data-testid="ask-input" />
-        <Button type="submit" disabled={busy} data-testid="ask-submit">
+        <Button type="submit" disabled={busy || !hydrated} data-testid="ask-submit">
           <Send /> Ask
         </Button>
       </form>
       <div className="flex flex-wrap gap-1.5">
         {SUGGESTIONS.map((s) => (
-          <button key={s} type="button" onClick={() => ask(s)} className="rounded-full border bg-white px-2.5 py-1 text-xs hover:bg-stone-50">
+          <button key={s} type="button" disabled={!hydrated} onClick={() => ask(s)} className="rounded-full border bg-white px-2.5 py-1 text-xs hover:bg-stone-50">
             {s}
           </button>
         ))}

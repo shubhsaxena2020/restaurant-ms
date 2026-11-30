@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { FloorTable } from "@/server/views";
 import { openCounterOrderAction, openTableAction } from "@/actions/service";
 import { useAct, useAutoRefresh } from "./use-act";
+import { useHydrated } from "@/components/use-hydrated";
 
 export const TABLE_TONE: Record<FloorTable["status"], string> = {
   free: "border-emerald-200 bg-emerald-50 text-emerald-900",
@@ -25,6 +26,7 @@ type Counter = { id: string; number: number; type: string; source: string; statu
 export function PosSidebar({ floors, tables, counter, selected }: { floors: { id: string; name: string }[]; tables: FloorTable[]; counter: Counter[]; selected: string | null }) {
   const router = useRouter();
   const [act, pending] = useAct();
+  const hydrated = useHydrated();
   const [tab, setTab] = React.useState<"tables" | "counter">("tables");
   const [newType, setNewType] = React.useState<"takeaway" | "delivery" | null>(null);
   useAutoRefresh(10_000);
@@ -38,10 +40,10 @@ export function PosSidebar({ floors, tables, counter, selected }: { floors: { id
   return (
     <aside className="flex min-h-0 flex-col gap-3">
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" onClick={() => setNewType("takeaway")} data-testid="new-takeaway">
+        <Button variant="outline" disabled={!hydrated} onClick={() => setNewType("takeaway")} data-testid="new-takeaway">
           <ShoppingBag /> Takeaway
         </Button>
-        <Button variant="outline" onClick={() => setNewType("delivery")}>
+        <Button variant="outline" disabled={!hydrated} onClick={() => setNewType("delivery")}>
           <Bike /> Delivery
         </Button>
       </div>
@@ -62,7 +64,7 @@ export function PosSidebar({ floors, tables, counter, selected }: { floors: { id
                 {tables
                   .filter((t) => t.floorId === f.id)
                   .map((t) => (
-                    <button key={t.id} type="button" disabled={pending} onClick={() => openTable(t)} className={cn("rounded-lg border p-1.5 text-left text-xs", TABLE_TONE[t.status], selected && selected === t.orderId && "ring-2 ring-stone-900")} data-testid={`pos-table-${t.name}`}>
+                    <button key={t.id} type="button" disabled={pending || !hydrated} onClick={() => openTable(t)} className={cn("rounded-lg border p-1.5 text-left text-xs", TABLE_TONE[t.status], selected && selected === t.orderId && "ring-2 ring-stone-900")} data-testid={`pos-table-${t.name}`}>
                       <span className="block text-sm font-semibold">{t.name}</span>
                       <span className="block truncate">{t.orderId ? formatINR(t.amount) : t.status}</span>
                       {t.readyItems > 0 && <span className="block font-semibold text-emerald-700">{t.readyItems} ready</span>}

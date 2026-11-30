@@ -21,6 +21,16 @@ test("@phone captain app: open a free table, add items with a portion, send KOT"
   await expect(page.getByTestId("order-items")).toContainText("2 × Garlic Naan");
   const width = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(width).toBeLessThanOrEqual(1);
+  // Clean up so repeated runs never run out of free tables: a manager cancels the order (sent items need a manager).
+  const orderId = page.url().split("/captain/o/")[1];
+  const mgr = await page.context().browser()!.newPage();
+  await login(mgr, "manager");
+  await mgr.goto(`/orders/${orderId}`);
+  await mgr.getByRole("button", { name: "Cancel order" }).click();
+  await mgr.getByRole("radio", { name: "Guest changed mind" }).click();
+  await mgr.getByTestId("reason-confirm").click();
+  await expect(mgr.getByText("Order cancelled")).toBeVisible();
+  await mgr.close();
 });
 
 test("@phone guest QR menu: order from the table, staff accepts, it reaches the kitchen", async ({ page, browser }) => {
