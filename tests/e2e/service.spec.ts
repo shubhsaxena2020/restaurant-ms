@@ -38,6 +38,16 @@ test("cashier: dine-in on POS → KOT → bill with GST → split payment settle
   await expect(popup.getByTestId("printed-bill")).toContainText("FSSAI Lic. No.");
   await expect(popup.getByTestId("printed-bill")).toContainText("GSTIN");
   await expect(popup.getByTestId("printed-bill")).toContainText("Four Hundred Eight Rupees Only");
+  // Guest e-bill (WhatsApp link) opens without login and takes one feedback.
+  const ebill = await card.getByTestId("ebill-link").getAttribute("data-ebill");
+  const guest = await page.context().browser()!.newPage();
+  await guest.goto(new URL(ebill!).pathname);
+  await expect(guest.getByTestId("printed-bill")).toContainText("Four Hundred Eight Rupees Only");
+  await guest.getByRole("radio", { name: "4 stars" }).click();
+  await guest.getByLabel("Comments").fill("E2E: tasty dal, quick service");
+  await guest.getByTestId("feedback-send").click();
+  await expect(guest.getByTestId("feedback-done")).toBeVisible();
+  await guest.close();
 });
 
 test("cashier: takeaway order with packing charge", async ({ page }) => {

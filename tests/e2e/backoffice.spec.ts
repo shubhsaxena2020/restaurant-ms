@@ -10,6 +10,8 @@ test("owner: dashboard, reports with CSV, AI insights with built-in engine", asy
   const csv = await page.request.get("/api/reports/csv?r=items&from=2026-10-01&to=2026-11-30");
   expect(csv.ok()).toBeTruthy();
   expect(await csv.text()).toContain("Item,Category,Qty");
+  const reg = await page.request.get("/api/reports/csv?r=register&from=2026-11-01&to=2026-11-30");
+  expect(await reg.text()).toContain("Bill no,Outlet,Type");
   await page.goto("/ai");
   await expect(page.getByTestId("engine-note").first()).toBeVisible();
   await expect(page.getByTestId("menu-engineering")).toContainText(/Star|Plowhorse|Puzzle|Dog/);

@@ -113,7 +113,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         <Table head={["Item", "Category", "Qty", "Revenue", "Food cost %"]} rows={items.slice(0, 40).map((i) => [i.name, i.category, i.qty, formatINR(i.revenue), pctOf(i.cost, i.revenue)])} />
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
-        <Section title="GST summary" description="For your CA: GSTR-1/3B. 9(5) supplies are reported separately; the platform pays their GST." actions={<CsvLink href={csv("gst")} />}>
+        <Section title="GST summary" description="For your CA: GSTR-1/3B. 9(5) supplies are reported separately; the platform pays their GST." actions={<><CsvLink href={csv("gst")} /><Button asChild size="xs" variant="outline"><a href={csv("register")} data-testid="register-csv"><Download /> Bill-wise register</a></Button></>}>
           {gst.map((g) => (
             <div key={g.mode} className="mb-3 text-sm">
               <p className="font-semibold">{g.mode === "eco_9_5" ? "Through Swiggy/Zomato (u/s 9(5))" : g.mode === "gst" ? "Taxable restaurant supplies" : g.mode}</p>

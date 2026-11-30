@@ -44,3 +44,14 @@ export function verifyWebhook(body: string, signature: string | null, secret = w
 
 /** Non-reversible short hash for rate limiting / abuse checks (never store raw guest IPs). */
 export const ipHash = (ip: string) => hmac("ip", ip).slice(0, 16);
+
+/** Guest e-bill link token: bill id + signature (only someone holding the link can open that bill). */
+export function billToken(billId: string): string {
+  return `${billId}.${hmac("e-bill", billId).slice(0, 22)}`;
+}
+
+export function verifyBillToken(token: string): string | null {
+  const m = /^([0-9a-f-]{36})\.([A-Za-z0-9_-]{22})$/.exec(token);
+  if (!m) return null;
+  return safeEq(hmac("e-bill", m[1]).slice(0, 22), m[2]) ? m[1] : null;
+}

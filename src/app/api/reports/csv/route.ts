@@ -29,6 +29,11 @@ export async function GET(req: Request) {
   else if (r === "staff") rows = [["Captain", "Orders", "Covers", "Sales", "Cancelled after KOT", "Cancelled value"], ...(await st.staffPerformance(db, scope)).map((x) => [x.name, x.orders, x.covers, rupees(x.sales), x.cancels, rupees(x.cancelValue)])];
   else if (r === "gst")
     rows = [["Type", "Bills", "Taxable value", "Tax component", "Amount"], ...(await st.gstSummary(db, scope)).flatMap((g) => (g.components.length ? g.components.map((c) => [g.mode, g.bills, rupees(g.taxable), c.label, rupees(c.amount)]) : [[g.mode, g.bills, rupees(g.taxable), "", "0.00"]]))];
+  else if (r === "register")
+    rows = [
+      ["Date", "Bill no", "Outlet", "Type", "Source", "Customer GSTIN", "Status", "Tax mode", "Items", "Discount", "Packing/delivery", "Taxable value", "CGST", "SGST", "Round off", "Invoice total", "Payments"],
+      ...(await st.salesRegister(db, scope)).map((x) => [x.date, x.number, x.outlet, x.type, x.source, x.gstin, x.status, x.taxMode === "eco_9_5" ? "9(5) e-commerce" : x.taxMode, rupees(x.subtotal), rupees(x.discount), rupees(x.charges), rupees(x.taxable), rupees(x.cgst), rupees(x.sgst), rupees(x.roundOff), rupees(x.total), x.modes]),
+    ];
   else return new Response("Unknown report", { status: 400 });
   await audit(db, { userId: u.id, userName: u.name, action: "report.export", details: { report: r, from, to } });
   const body = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");

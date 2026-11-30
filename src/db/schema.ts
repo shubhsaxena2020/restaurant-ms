@@ -562,7 +562,9 @@ export const reviews = pgTable("reviews", {
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   reply: text("reply").notNull().default(""),
   repliedAt: timestamp("replied_at", { withTimezone: true }),
-}, (t) => [index("reviews_outlet_idx").on(t.outletId)]).enableRLS();
+  /** Set for in-house feedback left on the guest's e-bill (one per bill). */
+  billId: uuid("bill_id"),
+}, (t) => [index("reviews_outlet_idx").on(t.outletId), uniqueIndex("reviews_bill_uq").on(t.billId).where(sql`${t.billId} is not null`)]).enableRLS();
 
 export const auditLog = pgTable("audit_log", {
   id: id(),

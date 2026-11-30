@@ -27,7 +27,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
   const [catalog, floor, ui, trail] = await Promise.all([
     loadCatalog(db, order.outletId),
     loadFloor(db, order.outletId),
-    orderUiProps(db, user, order.outletId),
+    orderUiProps(db, user, order.outletId, order.bills.map((b) => b.id)),
     can(user.role, "audit.view") || can(user.role, "bills.void")
       ? db.select().from(auditLog).where(and(eq(auditLog.entityId, id))).orderBy(desc(auditLog.at)).limit(30)
       : Promise.resolve([]),

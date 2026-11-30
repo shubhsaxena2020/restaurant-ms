@@ -19,7 +19,8 @@ export default async function PosPage({ searchParams }: { searchParams: Promise<
   const outletId = await opOutlet(db, user);
   const sp = await searchParams;
   const orderId = sp.order && /^[0-9a-f-]{36}$/.test(sp.order) ? sp.order : null;
-  const [catalog, floor, counter, order, ui] = await Promise.all([loadCatalog(db, outletId), loadFloor(db, outletId), loadRunningCounterOrders(db, outletId), orderId ? loadOrder(db, orderId) : Promise.resolve(null), orderUiProps(db, user, outletId)]);
+  const [catalog, floor, counter, order] = await Promise.all([loadCatalog(db, outletId), loadFloor(db, outletId), loadRunningCounterOrders(db, outletId), orderId ? loadOrder(db, orderId) : Promise.resolve(null)]);
+  const ui = await orderUiProps(db, user, outletId, order?.bills.map((b) => b.id) ?? []);
   if (orderId && (!order || order.outletId !== outletId)) notFound();
   const tables = floor.tables.map((t) => ({ id: t.id, name: t.name, status: t.status, orderId: t.orderId }));
   return (

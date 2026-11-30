@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
-import { Banknote, CreditCard, Plus, Printer, QrCode, RotateCcw, Smartphone, Trash2, UserRound, XCircle } from "lucide-react";
+import { Banknote, CreditCard, MessageCircle, Plus, Printer, QrCode, RotateCcw, Smartphone, Trash2, UserRound, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MODE_LABEL, StatusBadge } from "@/components/kit";
 import { formatINR, pct } from "@/lib/money";
@@ -15,7 +15,7 @@ import { ReasonDialog } from "./reason-dialog";
 import { useAct } from "./use-act";
 
 export type BillPerms = { settle: boolean; discount: boolean; reopen: boolean; void: boolean; maxDiscountPct: number | null };
-export type BillConfig = { serviceChargeEnabled: boolean; serviceChargeBp: number; upiId: string; upiPayee: string; loyalty: { enabled: boolean; pointValuePaise: number; minRedeemPoints: number }; reasons: { discount: string[]; void: string[] } };
+export type BillConfig = { serviceChargeEnabled: boolean; serviceChargeBp: number; upiId: string; upiPayee: string; loyalty: { enabled: boolean; pointValuePaise: number; minRedeemPoints: number }; reasons: { discount: string[]; void: string[] }; brandName: string; eBill: Record<string, string> };
 
 type Bill = OrderView["bills"][number];
 
@@ -57,6 +57,19 @@ function BillCard({ bill, order, perms, cfg }: { bill: Bill; order: OrderView; p
         </div>
         <div className="flex items-center gap-1.5">
           <StatusBadge status={order.status === "open" && bill.status === "open" ? "reopened" : bill.status} label={order.status === "open" && bill.status === "open" ? "Reopened" : undefined} />
+          {cfg.eBill[bill.id] && bill.status !== "void" && (
+            <Button asChild variant="outline" size="sm">
+              <a
+                href={`https://wa.me/${order.customer?.phone ? `91${order.customer.phone}` : ""}?text=${encodeURIComponent(`Thank you for dining at ${cfg.brandName}! Your bill ${bill.number} for ₹${(bill.total / 100).toFixed(2)}: ${cfg.eBill[bill.id]}`)}`}
+                target="_blank"
+                rel="noreferrer"
+                data-testid="ebill-link"
+                data-ebill={cfg.eBill[bill.id]}
+              >
+                <MessageCircle /> WhatsApp e-bill
+              </a>
+            </Button>
+          )}
           <Button asChild variant="outline" size="sm">
             <Link href={`/print/bill/${bill.id}`} target="_blank" data-testid="print-bill-link">
               <Printer /> Print

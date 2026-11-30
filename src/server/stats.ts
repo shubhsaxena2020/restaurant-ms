@@ -158,6 +158,24 @@ export async function leakage(db: DB, s: Scope) {
   return { voids, discounts, ncs, reopen };
 }
 
+/** Bill-wise sales register (for the CA: GSTR-1 / Tally import). Void bills are listed with zero values. */
+export async function salesRegister(db: DB, s: Scope) {
+  const rows = await q<Record<string, unknown>>(
+    db,
+    sql`select b.business_date::text as date, b.number, o.name as outlet, ord.type, ord.source, b.customer_gstin, b.status, b.tax_mode,
+          b.subtotal, b.discount + b.loyalty_value as discount, b.packing + b.delivery as charges, b.taxable, b.taxes, b.service_charge, b.service_tax, b.round_off, b.total,
+          coalesce((select string_agg(p.mode || ':' || (p.amount / 100.0)::text, ' ') from payments p where p.bill_id = b.id and p.kind = 'payment'), '') as modes
+        from bills b join outlets o on o.id = b.outlet_id join orders ord on ord.id = b.order_id
+        where ${range("b", s)} order by b.business_date, b.number`,
+  );
+  return rows.map((r) => {
+    const taxes = (r.taxes as { label: string; rateBp: number; amount: number }[]) ?? [];
+    const comp = (l: string) => taxes.filter((t) => t.label === l).reduce((a, t) => a + t.amount, 0);
+    const v = r.status === "void";
+    return { date: String(r.date), number: String(r.number), outlet: String(r.outlet), type: String(r.type), source: String(r.source), gstin: String(r.customer_gstin ?? ""), status: String(r.status), taxMode: String(r.tax_mode), subtotal: v ? 0 : n(r.subtotal), discount: v ? 0 : n(r.discount), charges: v ? 0 : n(r.charges), taxable: v ? 0 : n(r.taxable) + n(r.service_charge), cgst: v ? 0 : comp("CGST") + comp("CGST on service charge"), sgst: v ? 0 : comp("SGST") + comp("SGST on service charge"), roundOff: v ? 0 : n(r.round_off), total: v ? 0 : n(r.total), modes: String(r.modes) };
+  });
+}
+
 /** Theoretical recipe consumption per ingredient per day (for forecasting reorder needs). */
 export async function dailyItemQty(db: DB, outletId: string | null, from: string, to: string) {
   const rows = await q<{ d: string; item_id: string; qty: string }>(

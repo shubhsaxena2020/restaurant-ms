@@ -6,7 +6,7 @@ import { formatINR, parseRupees, rupeesInWords } from "@/lib/money";
 import { can, homeFor, PERMISSIONS } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 import { fmtQty } from "@/lib/qty";
-import { signWebhook, tableToken, verifyTableToken, verifyWebhook } from "@/lib/sign";
+import { billToken, signWebhook, tableToken, verifyBillToken, verifyTableToken, verifyWebhook } from "@/lib/sign";
 import { addDays, businessDate, businessDayRange, financialYear, shortFY } from "@/lib/time";
 import { upiLink } from "@/lib/upi";
 import { computeNeeds } from "@/server/inventory-core";
@@ -179,6 +179,12 @@ describe("signing", () => {
     expect(verifyTableToken(t.replace(/.$/, (c) => (c === "A" ? "B" : "A")))).toBeNull();
     expect(verifyTableToken(`${"1".repeat(36)}.abc`)).toBeNull();
     expect(verifyTableToken(t.replace(id, "0b4f0c6e-8c1b-4a59-9f4e-3d2a1b0c9e8e"))).toBeNull();
+  });
+  it("e-bill links are signed per bill and differ from table tokens", () => {
+    const id = "0b4f0c6e-8c1b-4a59-9f4e-3d2a1b0c9e8d";
+    expect(verifyBillToken(billToken(id))).toBe(id);
+    expect(verifyBillToken(tableToken(id))).toBeNull();
+    expect(verifyTableToken(billToken(id))).toBeNull();
   });
   it("webhook signatures", () => {
     const body = JSON.stringify({ a: 1 });

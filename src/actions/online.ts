@@ -3,12 +3,12 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { aggregatorOrders, kots, qrOrders, tableRequests } from "@/db/schema";
+import { aggregatorOrders, bills, customers, kots, qrOrders, reviews, tableRequests } from "@/db/schema";
 import { run, UserError, type ActionState } from "@/lib/action";
 import { AuthzError, clientIp, requirePerm, type SessionUser } from "@/lib/auth";
 import { opOutlet } from "@/lib/outlet";
 import { rateLimit } from "@/lib/rate-limit";
-import { ipHash, verifyTableToken } from "@/lib/sign";
+import { ipHash, verifyBillToken, verifyTableToken } from "@/lib/sign";
 import { bumpKot, recallKot } from "@/server/kitchen";
 import { acceptAggregatorOrder, acceptQrOrder, advanceAggregatorOrder, closeTableRequest, createTableRequest, placeQrOrder, rejectAggregatorOrder, rejectQrOrder, simulateAggregatorOrder } from "@/server/online";
 
@@ -153,5 +153,29 @@ export async function guestRequestAction(input: { token: string; kind: "waiter" 
     if (!rateLimit(`qr-req:${ip}`, 15, 10 * 60_000).ok) throw new UserError("Please wait a moment before asking again.");
     await createTableRequest(await getDb(), { tableId, kind: z.enum(["waiter", "bill", "water"]).parse(input.kind) });
     return { ok: true, message: input.kind === "bill" ? "We'll bring your bill." : input.kind === "water" ? "Water is on its way." : "A waiter is coming." };
+  });
+}
+
+/** Guest feedback from the e-bill: one per bill, stored as an in-house review (feeds the review-reply drafts). */
+export async function guestFeedbackAction(input: { token: string; rating: number; text: string }): Promise<ActionState> {
+  return run(async () => {
+    const billId = verifyBillToken(String(input.token ?? ""));
+    if (!billId) throw new UserError("This link is not valid.");
+    const ip = await clientIp();
+    if (!rateLimit(`fb:${ip}`, 10, 10 * 60_000).ok) throw new UserError("Please try again in a few minutes.");
+    const rating = z.number().int().min(1).max(5).parse(input.rating);
+    const text = String(input.text ?? "").trim().slice(0, 500);
+    const db = await getDb();
+    const [b] = await db.select({ outletId: bills.outletId, customerId: bills.customerId, status: bills.status }).from(bills).where(eq(bills.id, billId)).limit(1);
+    if (!b || b.status !== "settled") throw new UserError("Feedback opens once the bill is paid.");
+    const [c] = b.customerId ? await db.select({ name: customers.name }).from(customers).where(eq(customers.id, b.customerId)).limit(1) : [undefined];
+    const author = c?.name ? `${c.name.split(" ")[0]} ${c.name.split(" ")[1]?.[0] ?? ""}`.trim() : "Guest";
+    const inserted = await db
+      .insert(reviews)
+      .values({ outletId: b.outletId, platform: "In-house (e-bill)", rating, author, text: text || (rating >= 4 ? "Good experience." : "No comment."), billId })
+      .onConflictDoNothing()
+      .returning({ id: reviews.id });
+    if (!inserted.length) throw new UserError("Feedback for this bill was already received. Thank you!");
+    return { ok: true, message: "Thank you!" };
   });
 }
