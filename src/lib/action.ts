@@ -29,3 +29,12 @@ export function formObject(fd: FormData): Record<string, string> {
   for (const [k, v] of fd.entries()) if (typeof v === "string" && !k.startsWith("$ACTION")) o[k] = v;
   return o;
 }
+
+/** Runs an action body and converts errors into a form-friendly state (no stack traces to the client). */
+export async function run(fn: () => Promise<ActionState | void>): Promise<ActionState> {
+  try {
+    return (await fn()) ?? { ok: true };
+  } catch (e) {
+    return toActionError(e);
+  }
+}
