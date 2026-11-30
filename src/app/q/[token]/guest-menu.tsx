@@ -25,6 +25,7 @@ export function GuestMenu({ token, brand, outlet, tableName, catalog, orderingEn
   React.useEffect(() => {
     try {
       const raw = localStorage.getItem(key);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore this device's orders after hydration
       if (raw) setPlaced((JSON.parse(raw) as Placed[]).filter((p) => Date.now() - p.at < 4 * 3600_000));
     } catch {}
   }, [key]);

@@ -265,7 +265,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
   };
   // Consumption per outlet per day (ingredient key → qty) for stock history.
   const usage = new Map<string, Map<string, number>>();
-  const use = (outletId: string, date: string, it: MItem, factor: number, qty: number) => {
+  const consume = (outletId: string, date: string, it: MItem, factor: number, qty: number) => {
     const k = `${outletId}|${date}`;
     const m = usage.get(k) ?? usage.set(k, new Map()).get(k)!;
     for (const [ing, q] of it.recipe) m.set(ing, (m.get(ing) ?? 0) + q * factor * qty);
@@ -337,7 +337,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
       const cancelled = o.status === "settled" && chance(cancelP);
       const nc = !cancelled && o.status === "settled" && chance(0.004);
       lineRows.push({ id: uid(), orderId, itemId: l.it.id, variantId: l.variant?.id ?? null, name: l.it.name, variantName: l.variant?.name ?? "", qty: l.qty, unitPrice, addons: l.addons, addonTotal, stationCode: st, taxGroupId: "gst5", kotId, status: cancelled ? "cancelled" : o.kotStatus === "ready" ? "ready" : o.kotStatus === "new" || o.kotStatus === "preparing" ? "sent" : "served", cancelReason: cancelled ? pick(cfg.reasons.cancel) : "", cancelledBy: cancelled ? captain : null, cancelledAfterKot: cancelled, complimentary: nc, ncReason: nc ? pick(cfg.reasons.nc) : "", stockDeducted: true, createdBy: captain ?? cashier, createdAt: o.at });
-      use(o.outletId, o.date, l.it, l.variant?.f ?? 1, l.qty);
+      consume(o.outletId, o.date, l.it, l.variant?.f ?? 1, l.qty);
       for (const a of l.addons) for (const [ing, q] of ADDON_RECIPES[a.name] ?? []) {
         const k = `${o.outletId}|${o.date}`;
         const m = usage.get(k)!;
@@ -437,7 +437,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
     for (const [outletId, tableId, guests, ks, status, ago] of plan) genOrder({ outletId, date: today, at: liveAt(ago), type: "dine_in", source: "captain", tableId, guests, status, kotStatus: ks });
   }
 
-  await bulk(db, s.customers, custs.map(({ weight: _w, ...c }) => c), 400);
+  await bulk(db, s.customers, custs.map((c) => ({ id: c.id, phone: c.phone, name: c.name, birthday: c.birthday, marketingOk: c.marketingOk, visits: c.visits, spent: c.spent, points: c.points, lastVisitAt: c.lastVisitAt })), 400);
   await bulk(db, s.orders, orders);
   await bulk(db, s.kots, kotRows);
   await bulk(db, s.orderItems, oItems, 300);

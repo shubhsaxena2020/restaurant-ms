@@ -39,6 +39,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
   React.useEffect(() => {
     try {
       const s = localStorage.getItem("rms-kds-station");
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- the station is remembered per screen (localStorage)
       if (s !== null) setStation(s);
     } catch {}
   }, []);
@@ -47,7 +48,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
     try {
       const r = await fetch(`/api/kds${station ? `?station=${station}` : ""}`, { cache: "no-store" });
       if (r.status === 401) {
-        window.location.href = "/login?next=/kds";
+        window.location.assign(`${window.location.origin}/login?next=/kds`);
         return;
       }
       const j = (await r.json()) as { live: KdsTicket[]; done: KdsTicket[] };
@@ -63,6 +64,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
 
   React.useEffect(() => {
     seen.current = null;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch; state updates happen after the network call
     load();
     const t = setInterval(load, 4000);
     const c = setInterval(() => setNow(Date.now()), 15_000);

@@ -21,17 +21,15 @@ export function quickLine(it: CatalogItem): CartLine {
 
 /** Portion (Half/Full…), add-ons within each group's min/max, quantity and kitchen note. */
 export function ItemDialog({ item, onClose, onAdd }: { item: CatalogItem | null; onClose: () => void; onAdd: (l: CartLine) => void }) {
-  const [variant, setVariant] = React.useState<string | null>(null);
+  if (!item) return null;
+  return <ItemDialogBody key={item.id} item={item} onClose={onClose} onAdd={onAdd} />;
+}
+
+function ItemDialogBody({ item, onClose, onAdd }: { item: CatalogItem; onClose: () => void; onAdd: (l: CartLine) => void }) {
+  const [variant, setVariant] = React.useState<string | null>(item.variants.length ? item.variants[item.variants.length - 1].id : null);
   const [picked, setPicked] = React.useState<string[]>([]);
   const [qty, setQty] = React.useState(1);
   const [notes, setNotes] = React.useState("");
-  React.useEffect(() => {
-    setVariant(item?.variants.length ? item.variants[item.variants.length - 1].id : null);
-    setPicked([]);
-    setQty(1);
-    setNotes("");
-  }, [item]);
-  if (!item) return null;
   const v = item.variants.find((x) => x.id === variant);
   const allAddons = item.addonGroups.flatMap((g) => g.addons);
   const unit = (v?.price ?? item.price) + picked.reduce((s, id) => s + (allAddons.find((a) => a.id === id)?.price ?? 0), 0);

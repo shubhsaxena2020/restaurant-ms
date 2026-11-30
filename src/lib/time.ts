@@ -88,3 +88,8 @@ export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /** "HH:MM" → minutes after midnight. */
 export const hhmmToMin = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3, 5));
+
+/** Current epoch ms (server renders are per-request, so this is intentional). */
+export function nowMs(): number {
+  return Date.now();
+}

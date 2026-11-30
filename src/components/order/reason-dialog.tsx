@@ -6,15 +6,16 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { cn } from "@/lib/utils";
 
 /** Asks for a reason from the configured list (or a short custom one) before a sensitive action. */
-export function ReasonDialog({ open, title, description, reasons, confirmLabel, destructive, onClose, onConfirm }: { open: boolean; title: string; description?: string; reasons: string[]; confirmLabel: string; destructive?: boolean; onClose: () => void; onConfirm: (reason: string) => void }) {
+type ReasonProps = { open: boolean; title: string; description?: string; reasons: string[]; confirmLabel: string; destructive?: boolean; onClose: () => void; onConfirm: (reason: string) => void };
+
+export function ReasonDialog(props: ReasonProps) {
+  // Remounting the body each time it opens resets the chosen reason.
+  return props.open ? <ReasonBody {...props} /> : null;
+}
+
+function ReasonBody({ open, title, description, reasons, confirmLabel, destructive, onClose, onConfirm }: ReasonProps) {
   const [reason, setReason] = React.useState("");
   const [custom, setCustom] = React.useState("");
-  React.useEffect(() => {
-    if (open) {
-      setReason("");
-      setCustom("");
-    }
-  }, [open]);
   const final = reason === "__other" ? custom.trim() : reason;
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>

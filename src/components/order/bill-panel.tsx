@@ -111,7 +111,7 @@ function BillCard({ bill, order, perms, cfg }: { bill: Bill; order: OrderView; p
               </span>
             </label>
           )}
-          {open && perms.settle && due > 0 && <SettleBox bill={bill} cfg={cfg} />}
+          {open && perms.settle && due > 0 && <SettleBox key={`${bill.id}:${due}`} bill={bill} cfg={cfg} />}
           {(perms.reopen || perms.void) && bill.status !== "void" && (
             <div className="flex flex-wrap gap-2">
               {open && perms.reopen && (
@@ -209,8 +209,7 @@ function SettleBox({ bill, cfg }: { bill: Bill; cfg: BillConfig }) {
   const rupees = (p: number) => (p / 100).toFixed(2).replace(/\.00$/, "");
   const [rows, setRows] = React.useState<TenderRow[]>([{ key: "a", mode: "upi", amount: rupees(due), reference: "" }]);
   const [tendered, setTendered] = React.useState("");
-  const [qr, setQr] = React.useState<string | null>(null);
-  React.useEffect(() => setRows([{ key: "a", mode: "upi", amount: rupees(due), reference: "" }]), [due]);
+  const [qr, setQr] = React.useState<{ link: string; data: string } | null>(null);
   const paise = (s: string) => Math.round(Number(s || 0) * 100);
   const sum = rows.reduce((s, r) => s + paise(r.amount), 0);
   const cashPart = rows.filter((r) => r.mode === "cash").reduce((s, r) => s + paise(r.amount), 0);
@@ -219,8 +218,7 @@ function SettleBox({ bill, cfg }: { bill: Bill; cfg: BillConfig }) {
   const link = cfg.upiId ? upiLink({ vpa: cfg.upiId, payee: cfg.upiPayee, amountPaise: upiAmt, note: `Bill ${bill.number}` }) : null;
   React.useEffect(() => {
     let alive = true;
-    if (link) QRCode.toDataURL(link, { margin: 1, width: 220 }).then((d) => alive && setQr(d)).catch(() => setQr(null));
-    else setQr(null);
+    if (link) QRCode.toDataURL(link, { margin: 1, width: 220 }).then((d) => alive && setQr({ link, data: d })).catch(() => {});
     return () => {
       alive = false;
     };
@@ -271,10 +269,10 @@ function SettleBox({ bill, cfg }: { bill: Bill; cfg: BillConfig }) {
           </label>
         )}
       </div>
-      {qr && (
+      {qr && qr.link === link && (
         <div className="flex items-center gap-3 rounded-lg bg-stone-50 p-2">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={qr} alt={`UPI QR for ${formatINR(upiAmt)}`} className="size-28 rounded bg-white" />
+          <img src={qr.data} alt={`UPI QR for ${formatINR(upiAmt)}`} className="size-28 rounded bg-white" />
           <p className="text-xs text-muted-foreground">
             <QrCode className="mb-1 size-4" /> Guest scans to pay {formatINR(upiAmt)} to {cfg.upiId}. Confirm the credit on your UPI app before settling.
           </p>

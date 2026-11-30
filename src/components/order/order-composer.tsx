@@ -45,6 +45,7 @@ export function OrderComposer({ order, catalog, perms, reasons, tables, layout, 
   React.useEffect(() => {
     try {
       const raw = localStorage.getItem(storageKey);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- restore an unsent cart from this device after hydration
       if (raw) setCart(JSON.parse(raw));
     } catch {}
   }, [storageKey]);
@@ -322,7 +323,7 @@ export function OrderComposer({ order, catalog, perms, reasons, tables, layout, 
         }}
       />
       <MoveDialog open={moveOpen} onClose={() => setMoveOpen(false)} order={order} tables={tables} onMove={(t) => act(moveTableAction, { orderId: order.id, toTableId: t }).then(() => setMoveOpen(false))} onMerge={(o) => act(mergeAction, { targetOrderId: o, sourceOrderId: order.id }).then(() => setMoveOpen(false))} />
-      <SplitDialog open={splitOpen} onClose={() => setSplitOpen(false)} items={live} onSplit={(s) => bill(s)} pending={pending} />
+      {splitOpen && <SplitDialog open={splitOpen} onClose={() => setSplitOpen(false)} items={live} onSplit={(s) => bill(s)} pending={pending} />}
     </>
   );
 }
@@ -370,10 +371,7 @@ function MoveDialog({ open, onClose, order, tables, onMove, onMerge }: { open: b
 
 function SplitDialog({ open, onClose, items, onSplit, pending }: { open: boolean; onClose: () => void; items: OrderView["items"]; onSplit: (s: string[][]) => void; pending: boolean }) {
   const [count, setCount] = React.useState(2);
-  const [assign, setAssign] = React.useState<Record<string, number>>({});
-  React.useEffect(() => {
-    if (open) setAssign(Object.fromEntries(items.map((i) => [i.id, 0])));
-  }, [open, items]);
+  const [assign, setAssign] = React.useState<Record<string, number>>(() => Object.fromEntries(items.map((i) => [i.id, 0])));
   const groups = Array.from({ length: count }, (_, g) => items.filter((i) => (assign[i.id] ?? 0) === g));
   const valid = groups.every((g) => g.length > 0);
   return (

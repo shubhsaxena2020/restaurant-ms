@@ -15,6 +15,15 @@ import { MODE_LABEL, ORDER_TYPE_LABEL } from "@/components/kit";
 
 export const metadata: Metadata = { title: "Bill" };
 
+function L({ k, v, bold }: { k: string; v: string; bold?: boolean }) {
+  return (
+    <div className={`flex justify-between gap-2 ${bold ? "text-[13px] font-bold" : ""}`}>
+      <span>{k}</span>
+      <span className="tabular">{v}</span>
+    </div>
+  );
+}
+
 const money = (p: number) => formatINR(p, { decimals: "always" }).replace("₹", "");
 
 /** Thermal bill (80 mm default, ?w=58 for 58 mm): GSTIN, FSSAI, HSN/SAC, tax split, UPI QR for the balance. */
@@ -36,12 +45,6 @@ export default async function PrintBill({ params, searchParams }: { params: Prom
   const link = due > 0 ? upiLink({ vpa: outlet.upiId || cfg.billing.upiId, payee: cfg.billing.upiPayeeName, amountPaise: due, note: `Bill ${b.number}` }) : null;
   const qr = link ? await QRCode.toDataURL(link, { margin: 0, width: 160 }) : null;
   const w = sp.w === "58" ? 58 : 80;
-  const L = ({ k, v, bold }: { k: string; v: string; bold?: boolean }) => (
-    <div className={`flex justify-between gap-2 ${bold ? "text-[13px] font-bold" : ""}`}>
-      <span>{k}</span>
-      <span className="tabular">{v}</span>
-    </div>
-  );
   return (
     <div className="ticket-page flex justify-center bg-stone-200 py-6 print:bg-white print:py-0">
       <AutoPrint billId={b.id} />
