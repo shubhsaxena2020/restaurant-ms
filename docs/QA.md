@@ -55,10 +55,12 @@ Phases 4-7 (testing, bug hunt, comparison, re-test). Newest results at the top o
 
 | Run | Result |
 |---|---|
-| Unit (Vitest: pure + PGlite domain + real Postgres 16 races in Docker) | **61 / 61** |
-| E2E local production build (desktop + Pixel 7) | **30 / 30** |
-| CI (GitHub Actions: lint, typecheck, unit incl. races, migrate+seed twice, build, E2E on real Postgres) | **green** (60/60 unit, 30/30 E2E on the first CI run) |
-| E2E against production | pending |
+| Unit (Vitest: pure + PGlite domain + **real Postgres 16 races** in Docker) | **62 / 62** |
+| E2E, local production build (desktop + Pixel 7) | **30 / 30** |
+| CI on every push (lint, typecheck, unit incl. races, migrate+seed twice, build, E2E on real Postgres) | **green** on every commit since the CI was added (62/62 unit, 30/30 E2E) |
+| **E2E against production** from GitHub's network (workflow "E2E against production", run 46428306176, 30 Nov 2026) | **30 / 30 passed, no retries needed** (4.1 min) |
+| E2E against production from Shubh's laptop (same suite, 1 retry allowed) | 29 / 30 (26 first try + 3 on retry); the cashier dine-in flow failed twice with responses that never reached the browser. Vercel logs show those requests completed normally with no errors, and this laptop showed `ERR_CONNECTION_RESET` while loading pages, so these are local network failures, not app failures (the GitHub run above passes the same flow) |
+| First production run, before fixes #15-#17 | 26 / 30 (lost taps before hydration, slow KOT send) |
 
 ## Performance (production, interim database)
 
