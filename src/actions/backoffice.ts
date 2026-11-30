@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { formObject, run, UserError, type ActionState } from "@/lib/action";
-import { requirePerm, type SessionUser } from "@/lib/auth";
+import { AuthzError, requirePerm, type SessionUser } from "@/lib/auth";
+import { eq } from "drizzle-orm";
+import { reservations, tables, waitlist } from "@/db/schema";
 import { opOutlet } from "@/lib/outlet";
 import { parseRupees } from "@/lib/money";
 import { getSetting } from "@/lib/settings";
@@ -16,6 +18,15 @@ import { bizDate } from "@/server/common";
 
 const actor = (u: SessionUser) => ({ userId: u.id, userName: u.name });
 const Uuid = z.uuid();
+
+/** Staff pinned to an outlet may only touch that outlet's bookings, waitlist and tables. */
+async function assertGuestOutlet(u: SessionUser, kind: "reservation" | "waitlist" | "table", id: string) {
+  const db = await getDb();
+  const t = kind === "reservation" ? reservations : kind === "waitlist" ? waitlist : tables;
+  const [row] = await db.select({ outletId: t.outletId }).from(t).where(eq(t.id, id)).limit(1);
+  if (!row) throw new UserError("Not found.");
+  if (u.role !== "owner" && u.outletId && u.outletId !== row.outletId) throw new AuthzError("This belongs to another outlet.");
+}
 
 // ---------------- Day close ----------------
 
@@ -40,7 +51,9 @@ export async function closeDayAction(_: ActionState, fd: FormData): Promise<Acti
     const counted = parseRupees(f.counted);
     if (counted == null) throw new UserError("Enter the cash counted in the drawer.");
     const ops = await getSetting(db, "ops");
-    const row = await closeDay(db, { outletId: await opOutlet(db, u), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(f.date), countedCash: counted, note: f.note ?? "", force: f.force === "on", defaultFloat: ops.defaultFloat }, actor(u));
+    const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).parse(f.date);
+    if (date > (await bizDate(db))) throw new UserError("You cannot close a future business day.");
+    const row = await closeDay(db, { outletId: await opOutlet(db, u), date, countedCash: counted, note: f.note ?? "", force: f.force === "on", defaultFloat: ops.defaultFloat }, actor(u));
     revalidatePath("/day-close");
     return { ok: true, message: `Day closed. Variance ₹${(row.variance / 100).toFixed(2)}` };
   });
@@ -117,6 +130,7 @@ export async function reservationAction(_: ActionState, fd: FormData): Promise<A
 export async function reservationStatusAction(input: { id: string; status: "no_show" | "cancelled" }): Promise<ActionState> {
   return run(async () => {
     const u = await requirePerm("reservations.manage");
+    await assertGuestOutlet(u, "reservation", Uuid.parse(input.id));
     await setReservationStatus(await getDb(), { id: Uuid.parse(input.id), status: input.status === "no_show" ? "no_show" : "cancelled" }, actor(u));
     revalidatePath("/reservations");
   });
@@ -125,6 +139,8 @@ export async function reservationStatusAction(input: { id: string; status: "no_s
 export async function seatReservationAction(input: { id: string; tableId: string }): Promise<ActionState> {
   return run(async () => {
     const u = await requirePerm("reservations.manage");
+    await assertGuestOutlet(u, "reservation", Uuid.parse(input.id));
+    await assertGuestOutlet(u, "table", Uuid.parse(input.tableId));
     const o = await seatReservation(await getDb(), { id: Uuid.parse(input.id), tableId: Uuid.parse(input.tableId) }, actor(u));
     revalidatePath("/reservations");
     return { ok: true, message: "Seated. Table opened.", data: { orderId: o.id } };
@@ -144,7 +160,8 @@ export async function waitlistAction(_: ActionState, fd: FormData): Promise<Acti
 
 export async function waitlistStatusAction(input: { id: string; status: "notified" | "left" }): Promise<ActionState> {
   return run(async () => {
-    await requirePerm("reservations.manage");
+    const u = await requirePerm("reservations.manage");
+    await assertGuestOutlet(u, "waitlist", Uuid.parse(input.id));
     await setWaitlistStatus(await getDb(), { id: Uuid.parse(input.id), status: input.status === "left" ? "left" : "notified" });
     revalidatePath("/reservations");
   });
@@ -153,6 +170,8 @@ export async function waitlistStatusAction(input: { id: string; status: "notifie
 export async function seatWaitlistAction(input: { id: string; tableId: string }): Promise<ActionState> {
   return run(async () => {
     const u = await requirePerm("reservations.manage");
+    await assertGuestOutlet(u, "waitlist", Uuid.parse(input.id));
+    await assertGuestOutlet(u, "table", Uuid.parse(input.tableId));
     await seatWaitlist(await getDb(), { id: Uuid.parse(input.id), tableId: Uuid.parse(input.tableId) }, actor(u));
     revalidatePath("/reservations");
     return { ok: true, message: "Seated. Table opened." };

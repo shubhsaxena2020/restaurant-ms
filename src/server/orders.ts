@@ -310,6 +310,8 @@ export async function mergeOrders(db: DB, a: { targetOrderId: string; sourceOrde
 /** Cancels a whole order. Only allowed when nothing is left uncancelled, or by a manager (each sent item is cancelled with the reason). */
 export async function cancelOrder(db: DB, a: { orderId: string; reason: string; allowSent: boolean }, actor: Actor) {
   const items = await db.select().from(orderItems).where(and(eq(orderItems.orderId, a.orderId), ne(orderItems.status, "cancelled")));
+  // Check first, so a captain can never leave an order half-cancelled.
+  if (!a.allowSent && items.some((i) => i.status !== "new")) throw new UserError("Some items were already sent to the kitchen. A manager must cancel this order.");
   for (const it of items) await cancelItem(db, { orderItemId: it.id, reason: a.reason, allowSent: a.allowSent }, actor);
   const [o] = await db
     .update(orders)

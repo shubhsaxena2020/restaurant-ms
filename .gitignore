@@ -10,3 +10,6 @@ next-env.d.ts
 server.log
 coverage
 .playwright-mcp
+
+.vercel
+.env*

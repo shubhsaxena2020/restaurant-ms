@@ -183,8 +183,13 @@ export async function servedAction(input: { orderId: string }): Promise<ActionSt
 
 export async function cleanTableAction(input: { tableId: string }): Promise<ActionState> {
   return run(async () => {
-    await requirePerm("floor.view");
-    await markTableClean(await getDb(), Uuid.parse(input.tableId));
+    const u = await requirePerm("floor.view");
+    const db = await getDb();
+    const id = Uuid.parse(input.tableId);
+    const [t] = await db.select({ outletId: tables.outletId }).from(tables).where(eq(tables.id, id)).limit(1);
+    if (!t) throw new UserError("Table not found.");
+    assertOutlet(u, t.outletId);
+    await markTableClean(db, id);
   });
 }
 

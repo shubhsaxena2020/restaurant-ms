@@ -7,7 +7,7 @@ import { upsertCustomer, createReservation, seatReservation } from "@/server/gue
 import { recordPurchase, recordWastage, stockCount } from "@/server/inventory";
 import { bumpKot, kdsTickets } from "@/server/kitchen";
 import { acceptAggregatorOrder, acceptQrOrder, expireAggregatorOrders, ingestAggregatorOrder, placeQrOrder } from "@/server/online";
-import { addItems, cancelItem, fireKot, mergeOrders, moveTable, openOrder } from "@/server/orders";
+import { addItems, cancelItem, cancelOrder, fireKot, mergeOrders, moveTable, openOrder } from "@/server/orders";
 import { clockIn } from "@/server/staff";
 import { saveSetting, DEFAULT_SETTINGS, clearSettingsCache } from "@/lib/settings";
 import { bizDate } from "@/server/common";
@@ -98,6 +98,20 @@ describe("orders, KOTs and stock", () => {
     const [it] = await f.db.select().from(s.orderItems).where(eq(s.orderItems.orderId, o.id));
     await fireKot(f.db, { orderId: o.id }, f.actor);
     await expect(cancelItem(f.db, { orderItemId: it.id, reason: "Wrong item", allowSent: false }, f.actor)).rejects.toThrow(/manager/);
+  });
+
+  it("a captain cannot half-cancel an order that has sent items", async () => {
+    const o = await openOrder(f.db, { outletId: f.swn.id, type: "takeaway", source: "pos" }, f.actor);
+    const [roti, naan] = await Promise.all([f.item("BR01"), f.item("BR04")]);
+    await addItems(f.db, { orderId: o.id, lines: [{ itemId: roti.id, addonIds: [], qty: 1, notes: "" }] }, f.actor);
+    await fireKot(f.db, { orderId: o.id }, f.actor);
+    await addItems(f.db, { orderId: o.id, lines: [{ itemId: naan.id, addonIds: [], qty: 1, notes: "" }] }, f.actor);
+    await expect(cancelOrder(f.db, { orderId: o.id, reason: "Guest left", allowSent: false }, f.actor)).rejects.toThrow(/manager/);
+    const items = await f.db.select().from(s.orderItems).where(eq(s.orderItems.orderId, o.id));
+    expect(items.filter((i) => i.status === "cancelled")).toHaveLength(0);
+    await cancelOrder(f.db, { orderId: o.id, reason: "Guest left", allowSent: true }, f.actor);
+    const [after] = await f.db.select().from(s.orders).where(eq(s.orders.id, o.id));
+    expect(after.status).toBe("cancelled");
   });
 
   it("move to a free table; moving onto a busy table is refused; merge combines items", async () => {
