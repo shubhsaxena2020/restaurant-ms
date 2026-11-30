@@ -52,7 +52,7 @@ export default async function OrderPage({ params }: { params: Promise<{ id: stri
       {order.status === "open" ? (
         <OrderComposer key={order.id} order={order} catalog={catalog} perms={ui.composer} reasons={ui.reasons} tables={tables} layout="desktop" />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
           <BillPanel order={order} perms={ui.billPerms} cfg={ui.billCfg} />
           <OrderComposer key={order.id} order={order} catalog={catalog} perms={ui.composer} reasons={ui.reasons} tables={tables} layout="phone" />
         </div>

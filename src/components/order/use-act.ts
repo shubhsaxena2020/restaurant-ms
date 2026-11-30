@@ -13,13 +13,18 @@ export function useAct() {
   const router = useRouter();
   const [pending, setPending] = React.useState(false);
   const runAct = React.useCallback(
-    async <A,>(fn: (a: A) => Promise<ActionState>, arg: A, opts: { quiet?: boolean; refresh?: boolean } = {}): Promise<ActionState | null> => {
+    async <A,>(fn: (a: A) => Promise<ActionState>, arg: A, opts: { quiet?: boolean; refresh?: boolean; onOk?: (r: ActionState) => void } = {}): Promise<ActionState | null> => {
       setPending(true);
       try {
         const r = await fn(arg);
         if (r.error) toast.error(r.error);
         else if (r.message && !opts.quiet) toast.success(r.message);
-        if (opts.refresh !== false) router.refresh();
+        // Local state changes (e.g. clearing the cart) commit together with the refreshed server
+        // data, so the screen never flashes an empty order in between.
+        React.startTransition(() => {
+          if (r.ok) opts.onOk?.(r);
+          if (opts.refresh !== false) router.refresh();
+        });
         return r;
       } catch {
         toast.error("Network problem. Check the connection and try again.");

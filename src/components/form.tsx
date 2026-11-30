@@ -108,7 +108,8 @@ type FieldProps = {
 export function Field({ label, name, hint, className, required, ...input }: FieldProps) {
   const errors = React.useContext(FieldErrors);
   const err = errors?.[name];
-  const id = `f-${name}`;
+  const uid = React.useId();
+  const id = `f-${name}-${uid.replace(/:/g, "")}`;
   return (
     <div className={cn("grid gap-1.5", className)}>
       <Label htmlFor={id}>
@@ -132,7 +133,8 @@ export function Field({ label, name, hint, className, required, ...input }: Fiel
 export function TextField({ label, name, hint, className, required, ...rest }: { label: string; name: string; hint?: string; className?: string; required?: boolean } & Omit<React.ComponentProps<"textarea">, "name">) {
   const errors = React.useContext(FieldErrors);
   const err = errors?.[name];
-  const id = `f-${name}`;
+  const uid = React.useId();
+  const id = `f-${name}-${uid.replace(/:/g, "")}`;
   return (
     <div className={cn("grid gap-1.5", className)}>
       <Label htmlFor={id}>
@@ -157,7 +159,8 @@ export function SelectField({
 }: { label: string; name: string; options: { value: string; label: string }[]; className?: string; hint?: string; required?: boolean } & Omit<React.ComponentProps<"select">, "name">) {
   const errors = React.useContext(FieldErrors);
   const err = errors?.[name];
-  const id = `f-${name}`;
+  const uid = React.useId();
+  const id = `f-${name}-${uid.replace(/:/g, "")}`;
   return (
     <div className={cn("grid gap-1.5", className)}>
       <Label htmlFor={id}>

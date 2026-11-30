@@ -73,11 +73,16 @@ export function OrderComposer({ order, catalog, perms, reasons, tables, layout, 
   };
 
   const send = async () => {
-    const r = await act(addItemsAction, { orderId: order.id, lines: cart.map((l) => ({ itemId: l.itemId, variantId: l.variantId, addonIds: l.addonIds, qty: l.qty, notes: l.notes })), fire: true });
-    if (r?.ok) {
-      setCart([]);
-      if (layout === "phone") setMenuOpen(false);
-    }
+    await act(
+      addItemsAction,
+      { orderId: order.id, lines: cart.map((l) => ({ itemId: l.itemId, variantId: l.variantId, addonIds: l.addonIds, qty: l.qty, notes: l.notes })), fire: true },
+      {
+        onOk: () => {
+          setCart([]);
+          if (layout === "phone") setMenuOpen(false);
+        },
+      },
+    );
   };
   const bill = async (splits?: string[][]) => {
     const r = await act(generateBillAction, { orderId: order.id, splits });
@@ -252,7 +257,7 @@ export function OrderComposer({ order, catalog, perms, reasons, tables, layout, 
           <div>{body}</div>
         </div>
       ) : (
-        <div className="pb-24">
+        <div className={cn("min-w-0", open && "pb-24")}>
           {body}
           {open && (
             <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-white/95 p-3 backdrop-blur">

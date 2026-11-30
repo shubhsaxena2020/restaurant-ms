@@ -23,7 +23,7 @@ export function BillPanel({ order, perms, cfg }: { order: OrderView; perms: Bill
   const bills = order.bills.filter((b) => b.status !== "void" || order.bills.length === 1);
   if (!bills.length) return null;
   return (
-    <div className="grid gap-4" data-testid="bill-panel">
+    <div className="grid min-w-0 gap-4" data-testid="bill-panel">
       {bills.map((b) => (
         <BillCard key={b.id} bill={b} order={order} perms={perms} cfg={cfg} />
       ))}
@@ -64,7 +64,7 @@ function BillCard({ bill, order, perms, cfg }: { bill: Bill; order: OrderView; p
           </Button>
         </div>
       </div>
-      <div className="grid gap-4 p-4 md:grid-cols-2">
+      <div className="grid gap-4 p-4 2xl:grid-cols-2">
         <div className="grid content-start gap-1">
           {bill.items.map((i) => (
             <div key={i.id} className="flex justify-between gap-2 text-sm">
