@@ -43,7 +43,8 @@ export async function applyStock(
   db: Executor,
   a: { outletId: string; changes: Map<string, number>; kind: (typeof stockMoves.$inferInsert)["kind"]; refType: string; refId: string; reason?: string; by: string | null; businessDate: string; unitCosts?: Map<string, number> },
 ) {
-  const entries = [...a.changes].filter(([, q]) => q !== 0);
+  // Fixed lock order (by ingredient id) so concurrent KOTs touching overlapping ingredients never deadlock.
+  const entries = [...a.changes].filter(([, q]) => q !== 0).sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0));
   if (!entries.length) return;
   for (const [ingredientId, delta] of entries) {
     await db

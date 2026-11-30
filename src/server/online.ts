@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { DB } from "@/db";
 import { aggregatorOrders, itemOutlets, itemVariants, kots, menuItems, outlets, qrOrders, tableRequests, tables, type QrItem } from "@/db/schema";
@@ -98,7 +98,7 @@ export async function acceptAggregatorOrder(db: DB, a: { id: string; prepMinutes
   const [claimed] = await db
     .update(aggregatorOrders)
     .set({ status: "accepted", acceptedAt: now, ...(a.prepMinutes ? { prepMinutes: a.prepMinutes } : {}) })
-    .where(and(eq(aggregatorOrders.id, a.id), eq(aggregatorOrders.status, "placed"), sql`${aggregatorOrders.acceptBy} >= ${now}`))
+    .where(and(eq(aggregatorOrders.id, a.id), eq(aggregatorOrders.status, "placed"), gte(aggregatorOrders.acceptBy, now)))
     .returning();
   if (!claimed) {
     const [cur] = await db.select().from(aggregatorOrders).where(eq(aggregatorOrders.id, a.id)).limit(1);
