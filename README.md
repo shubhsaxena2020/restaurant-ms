@@ -81,7 +81,7 @@ There is **no in-memory fallback** in the app: without a database it refuses to 
 
 ## Database
 
-- **Now (interim):** a free **Prisma Postgres** created with `npx create-db` (Singapore, nearest region offered), migrated and seeded. **It is deleted on 3 Dec 2026, 17:57 IST unless claimed.** The claim link is `CLAIM_URL` in the git-ignored `.env.db` in this folder (free Prisma account, no card).
+- **Now (interim):** a free **Prisma Postgres** created with `npx create-db` (Singapore, nearest region offered), migrated and seeded. The first one expired unclaimed on 3 Dec 2026 17:57; a new one was created, migrated, seeded (60 days of DEMO bills) and **claimed** into the owner's free Prisma workspace the same evening, so it no longer expires. Connection details are in the git-ignored `.env.db`.
 - **Target:** Supabase in Mumbai (see owner step 1). Pooled URL for the app, direct URL for migrations, SSL enforced, RLS enabled on every table with no policies **and** all privileges revoked from Supabase's `anon`/`authenticated` roles after every migration, so the Supabase Data API exposes nothing.
 
 ## What the owner must do
@@ -90,7 +90,7 @@ There is **no in-memory fallback** in the app: without a database it refuses to 
    ```bash
    bash scripts/switch-to-supabase.sh
    ```
-   It removes the interim `DATABASE_URL`, redeploys (the build migrates, locks the schema down and seeds DEMO data) and checks `/api/health`. Until then, **claim the interim database before 3 Dec 2026, 17:57 IST** (link in `.env.db`) or the live site stops working.
+   It removes the interim `DATABASE_URL`, redeploys (the build migrates, locks the schema down and seeds DEMO data) and checks `/api/health`. The interim database is claimed, so this move is optional.
 2. **AI (optional)**: nothing is required: every AI feature works without a model. To add one, set `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` (OpenAI-compatible) in Vercel. The Vercel AI Gateway is not used (it needs a card on file).
 3. **Before real guests**: in Settings set the legal name, each outlet's GSTIN, FSSAI number and expiry, UPI ID, bill prefix; confirm the GST scheme and tax groups with your CA (default regular, GST 5% without ITC, prices exclusive); review menu prices and recipes; change all passwords and deactivate unneeded demo staff; then start from an empty database (`npm run db:migrate`, create the owner in Staff) and remove `SHOW_DEMO_BANNER`.
 4. **Printers**: each station's printer is used from the browser of the device connected to it (58/80 mm layouts). Set the printer as the device's default and turn off headers/footers in the print dialog.
