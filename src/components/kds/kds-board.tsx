@@ -154,7 +154,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
                 </div>
                 <ul className="flex-1 space-y-1 px-3 py-2">
                   {t.items.map((i) => (
-                    <li key={i.id} className={cn("text-base", i.status === "cancelled" && t.kind === "new" && "text-stone-500 line-through")}>
+                    <li key={i.id} className={cn("text-base", i.status === "cancelled" && t.kind === "new" && "text-stone-400 line-through")}>
                       <b>{i.qty} ×</b> {i.name}
                       {i.variant && <span className="text-amber-300"> ({i.variant})</span>}
                       {(i.addons.length > 0 || i.notes) && <p className="pl-5 text-xs text-amber-200">{[...i.addons, i.notes].filter(Boolean).join(" · ")}</p>}
@@ -164,7 +164,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
                 <button
                   onClick={() => bump(t.id)}
                   disabled={busy === t.id || !hydrated}
-                  className={cn("m-2 rounded-lg py-3 text-base font-bold disabled:opacity-60", t.kind === "cancel" ? "bg-red-600" : t.status === "new" ? "bg-sky-600" : "bg-emerald-600")}
+                  className={cn("m-2 rounded-lg py-3 text-base font-bold disabled:opacity-60", t.kind === "cancel" ? "bg-red-600" : t.status === "new" ? "bg-sky-700" : "bg-emerald-700")}
                   data-testid="kds-bump"
                 >
                   {t.kind === "cancel" ? "Acknowledge" : t.status === "new" ? "Start cooking" : "Ready ✓"}
@@ -184,7 +184,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
                   <b>{q}</b>
                 </li>
               ))}
-              {!allDay.size && <li className="text-stone-500">Nothing pending</li>}
+              {!allDay.size && <li className="text-stone-400">Nothing pending</li>}
             </ul>
           </section>
           <section className="rounded-xl border border-stone-700 p-3">
@@ -200,7 +200,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
                   </button>
                 </li>
               ))}
-              {!data?.done.length && <li className="text-stone-500">None yet</li>}
+              {!data?.done.length && <li className="text-stone-400">None yet</li>}
             </ul>
           </section>
         </aside>

@@ -59,7 +59,7 @@ export function PosSidebar({ floors, tables, counter, selected }: { floors: { id
         {tab === "tables" ? (
           floors.map((f) => (
             <div key={f.id} className="mb-3">
-              <p className="mb-1.5 text-[10px] font-semibold tracking-widest text-stone-500 uppercase">{f.name}</p>
+              <p className="mb-1.5 text-[10px] font-semibold tracking-widest text-stone-600 uppercase">{f.name}</p>
               <div className="grid grid-cols-3 gap-1.5">
                 {tables
                   .filter((t) => t.floorId === f.id)

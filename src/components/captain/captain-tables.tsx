@@ -80,10 +80,12 @@ export function TablesBoard({ floors, tables, base, mine }: { floors: { id: stri
             className={cn("relative flex min-h-24 flex-col items-start rounded-xl border-2 p-2 text-left", TABLE_TONE[t.status], (t.requests.length > 0 || t.pendingQr > 0) && "attention", mine && t.captain === mine && "outline outline-2 outline-offset-1 outline-stone-900")}
             data-testid={`table-${t.name}`}
             data-status={t.status}
-            aria-label={`Table ${t.name}, ${t.status}`}
           >
             <span className="flex w-full items-center justify-between">
-              <span className="text-lg font-bold">{t.name}</span>
+              <span className="text-lg font-bold">
+                <span className="sr-only">Table </span>
+                {t.name}
+              </span>
               <span className="flex items-center gap-0.5 text-[11px]">
                 <Users className="size-3" />
                 {t.orderId ? t.guests : t.seats}
@@ -96,7 +98,7 @@ export function TablesBoard({ floors, tables, base, mine }: { floors: { id: stri
                 <span className="mt-auto flex flex-wrap items-center gap-1 text-[10px]">
                   <Clock className="size-3" /> {since(t.since)}
                   {t.readyItems > 0 && (
-                    <span className="flex items-center gap-0.5 rounded bg-emerald-600 px-1 text-white">
+                    <span className="flex items-center gap-0.5 rounded bg-emerald-700 px-1 text-white">
                       <ChefHat className="size-3" />
                       {t.readyItems}
                     </span>
