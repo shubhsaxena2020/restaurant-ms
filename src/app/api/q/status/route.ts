@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
+import { withReadRetry } from "@/db/retry";
 import { qrOrders } from "@/db/schema";
 import { verifyTableToken } from "@/lib/sign";
 
@@ -11,7 +12,9 @@ export async function GET(req: Request) {
   const tableId = verifyTableToken(u.searchParams.get("t") ?? "");
   const ids = (u.searchParams.get("ids") ?? "").split(",").filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 10);
   if (!tableId || !ids.length) return Response.json({ orders: [] });
-  const db = await getDb();
-  const rows = await db.select({ id: qrOrders.id, status: qrOrders.status }).from(qrOrders).where(and(eq(qrOrders.tableId, tableId), inArray(qrOrders.id, ids)));
+  const rows = await withReadRetry(async () => {
+    const db = await getDb();
+    return db.select({ id: qrOrders.id, status: qrOrders.status }).from(qrOrders).where(and(eq(qrOrders.tableId, tableId), inArray(qrOrders.id, ids)));
+  });
   return Response.json({ orders: rows }, { headers: { "cache-control": "no-store" } });
 }

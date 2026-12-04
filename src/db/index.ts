@@ -31,7 +31,7 @@ export const dbConfigured = () => Boolean(appDbUrl());
 async function create(): Promise<DB> {
   const url = appDbUrl();
   if (!url) throw new DbNotConfiguredError();
-  const client = postgres(url, { max: Number(process.env.DB_POOL_MAX ?? 5), prepare: false, idle_timeout: 60, max_lifetime: 600, connect_timeout: 10, onnotice: () => {} });
+  const client = postgres(url, { max: Number(process.env.DB_POOL_MAX ?? 2), prepare: false, idle_timeout: 60, max_lifetime: 600, connect_timeout: 10, onnotice: () => {} });
   const t = performance.now();
   await client`select 1`;
   console.log(`perf db.connect ${Math.round(performance.now() - t)}ms`);
