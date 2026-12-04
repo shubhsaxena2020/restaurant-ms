@@ -141,3 +141,17 @@ export function ActionBar({ title, subtitle, secondary, primary }: { title: stri
 
 export const secondaryBtn = "inline-flex h-9 items-center rounded-md border border-stone-300 bg-white px-3 text-[13px] font-medium text-stone-800 hover:bg-stone-50";
 export const primaryBtn = "inline-flex h-9 items-center rounded-md bg-[var(--brand)] px-3.5 text-[13px] font-medium text-white hover:brightness-110";
+
+/** Primary CTA link; the concrete stake appears on hover and keyboard focus (and is announced as its description). */
+export function StakeLink({ href, label, stake, id }: { href: string; label: string; stake?: string | null; id: string }) {
+  if (!stake) return <Link href={href} prefetch={false} className={primaryBtn}>{label}</Link>;
+  const tip = `${id}-stake`;
+  return (
+    <span className="group relative inline-flex">
+      <Link href={href} prefetch={false} className={primaryBtn} aria-describedby={tip} data-testid="primary-cta">{label}</Link>
+      <span id={tip} role="tooltip" data-testid="primary-cta-stake" className="pointer-events-none invisible absolute right-0 top-full z-20 mt-1 whitespace-nowrap rounded-md bg-stone-900 px-2.5 py-1.5 text-[12px] font-medium text-white shadow-md group-focus-within:visible group-hover:visible">
+        {label} · {stake}
+      </span>
+    </span>
+  );
+}

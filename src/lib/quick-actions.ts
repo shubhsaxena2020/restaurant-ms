@@ -15,3 +15,16 @@ export function quickActionsFor(role: Role): QuickAction[] {
   ];
   return all.filter((a) => a.show).map((a) => ({ id: a.id, label: a.label, href: a.href, key: a.key }));
 }
+
+/**
+ * The concrete stake behind a primary CTA, shown on hover/focus. Only real, role-scoped
+ * numbers: returns null when there is nothing meaningful to say (never an invented figure).
+ * The CTA's visible label never changes; this is supplementary (aria-describedby) text.
+ */
+export function ctaStake(actionId: string, facts: { tablesFree: number; tablesTotal: number }): string | null {
+  if ((actionId === "new-order" || actionId === "new-order-captain") && facts.tablesTotal > 0) {
+    if (facts.tablesFree === 0) return `All ${facts.tablesTotal} tables busy`;
+    return `${facts.tablesFree} of ${facts.tablesTotal} tables free`;
+  }
+  return null;
+}

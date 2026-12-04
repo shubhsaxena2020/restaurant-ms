@@ -9,6 +9,7 @@ import { fmtQty } from "@/lib/qty";
 import { billToken, signWebhook, tableToken, verifyBillToken, verifyTableToken, verifyWebhook } from "@/lib/sign";
 import { addDays, businessDate, businessDayRange, financialYear, shortFY } from "@/lib/time";
 import { upiLink } from "@/lib/upi";
+import { ctaStake } from "@/lib/quick-actions";
 import { computeNeeds } from "@/server/inventory-core";
 import { routeStation } from "@/server/orders";
 import { estimateWait } from "@/server/guests";
@@ -270,5 +271,17 @@ describe("guests and staff helpers", () => {
     expect(lateMinutes(new Date("2026-11-30T04:45:00Z"), "10:00", 10)).toBe(15); // 10:15 IST
     expect(lateMinutes(new Date("2026-11-30T04:38:00Z"), "10:00", 10)).toBe(0);
     expect(lateMinutes(new Date("2026-11-30T04:45:00Z"), null, 10)).toBe(0);
+  });
+});
+
+describe("dashboard CTA stake", () => {
+  it("New order shows real free-table counts and nothing when there is no floor", () => {
+    expect(ctaStake("new-order", { tablesFree: 4, tablesTotal: 12 })).toBe("4 of 12 tables free");
+    expect(ctaStake("new-order", { tablesFree: 0, tablesTotal: 8 })).toBe("All 8 tables busy");
+    expect(ctaStake("new-order", { tablesFree: 0, tablesTotal: 0 })).toBeNull();
+  });
+  it("other CTAs have no invented stake", () => {
+    expect(ctaStake("floor", { tablesFree: 4, tablesTotal: 12 })).toBeNull();
+    expect(ctaStake("day-close", { tablesFree: 4, tablesTotal: 12 })).toBeNull();
   });
 });

@@ -10,8 +10,8 @@ import { can } from "@/lib/permissions";
 import { getSetting } from "@/lib/settings";
 import { addDays, businessDate, daysBetween, fmtDate, istHour } from "@/lib/time";
 import { formatINR, formatINRCompact } from "@/lib/money";
-import { ActionBar, AttentionList, DCard, Fold, KpiCard, primaryBtn, QuickLinks, secondaryBtn, SectionTitle, TrendChart, type AttentionRow } from "@/components/dashboard-kit";
-import { quickActionsFor } from "@/lib/quick-actions";
+import { ActionBar, AttentionList, DCard, Fold, KpiCard, QuickLinks, secondaryBtn, SectionTitle, StakeLink, TrendChart, type AttentionRow } from "@/components/dashboard-kit";
+import { ctaStake, quickActionsFor } from "@/lib/quick-actions";
 import { anomaliesView } from "@/server/ai";
 import { stockList } from "@/server/inventory";
 import { byChannel, itemSales, salesByDay, salesByHour, salesSummary } from "@/server/stats";
@@ -85,7 +85,7 @@ export default async function Dashboard() {
         secondary={secondaryActions.map((a) => (
           <Link key={a.id} href={a.href} prefetch={false} className={secondaryBtn}>{a.label}</Link>
         ))}
-        primary={primary && <Link href={primary.href} prefetch={false} className={primaryBtn}>{primary.label}</Link>}
+        primary={primary && <StakeLink id={primary.id} href={primary.href} label={primary.label} stake={ctaStake(primary.id, { tablesFree: floor.tables.filter((x) => x.status === "free").length, tablesTotal: floor.tables.length })} />}
       />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {sales ? (
