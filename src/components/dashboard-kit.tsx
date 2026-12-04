@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { StakeLink as StakeTipLink } from "./stake-link";
 
 /* Dashboard primitives. One type scale (11 label / 13 body / 15 section / 24 KPI / 20 page) and one card style. */
 
@@ -145,13 +146,5 @@ export const primaryBtn = "inline-flex h-9 items-center rounded-md bg-[var(--bra
 /** Primary CTA link; the concrete stake appears on hover and keyboard focus (and is announced as its description). */
 export function StakeLink({ href, label, stake, id }: { href: string; label: string; stake?: string | null; id: string }) {
   if (!stake) return <Link href={href} prefetch={false} className={primaryBtn}>{label}</Link>;
-  const tip = `${id}-stake`;
-  return (
-    <span className="group relative inline-flex">
-      <Link href={href} prefetch={false} className={primaryBtn} aria-describedby={tip} data-testid="primary-cta">{label}</Link>
-      <span id={tip} role="tooltip" data-testid="primary-cta-stake" className="pointer-events-none invisible absolute right-0 top-full z-20 mt-1 whitespace-nowrap rounded-md bg-stone-900 px-2.5 py-1.5 text-[12px] font-medium text-white shadow-md group-focus-within:visible group-hover:visible">
-        {label} · {stake}
-      </span>
-    </span>
-  );
+  return <StakeTipLink href={href} label={label} stake={stake} id={id} className={primaryBtn} />;
 }

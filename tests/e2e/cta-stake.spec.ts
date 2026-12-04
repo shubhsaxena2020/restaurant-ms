@@ -15,15 +15,24 @@ for (const who of ["owner", "manager", "cashier"] as Who[]) {
     await cta.hover();
     await expect(stake).toBeVisible();
     await expect(stake).toHaveText(/^New order · (\d+ of \d+ tables free|No free tables \(\d+ total\))$/);
-    const busyKpi = (await page.getByText(/^\d+ \/ \d+$/).first().textContent())!;
-    const [busy, total] = busyKpi.split("/").map((x) => Number(x.trim()));
-    const m = (await stake.textContent())!.match(/(\d+) of (\d+)|No free tables \((\d+) total/)!;
-    if (m[1]) { expect(Number(m[2])).toBe(total); expect(Number(m[1])).toBeLessThanOrEqual(total - busy); } else expect(Number(m[3])).toBe(total);
+    // independent count from the floor board: every table, and those whose status is "free"
+    const text = (await stake.textContent())!;
+    await page.goto("/floor");
+    const tables = page.locator('[data-testid^="table-"][data-status]');
+    await expect(tables.first()).toBeVisible();
+    const total = await tables.count();
+    const free = await page.locator('[data-testid^="table-"][data-status="free"]').count();
+    expect(text).toBe(free === 0 ? `New order · No free tables (${total} total)` : `New order · ${free} of ${total} tables free`);
+    await page.goto("/dashboard");
     await page.mouse.move(0, 0);
     await expect(stake).toBeHidden();
     await cta.focus();
     await expect(stake).toBeVisible();
     await expect(cta).toHaveAccessibleDescription(/tables/);
+    // WCAG 1.4.13: Escape dismisses the tip without moving focus; it returns on the next focus
+    await page.keyboard.press("Escape");
+    await expect(stake).toBeHidden();
+    await expect(cta).toBeFocused();
   });
 }
 
