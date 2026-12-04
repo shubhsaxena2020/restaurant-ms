@@ -23,7 +23,7 @@ export function quickActionsFor(role: Role): QuickAction[] {
  */
 export function ctaStake(actionId: string, facts: { tablesFree: number; tablesTotal: number }): string | null {
   if ((actionId === "new-order" || actionId === "new-order-captain") && facts.tablesTotal > 0) {
-    if (facts.tablesFree === 0) return `All ${facts.tablesTotal} tables busy`;
+    if (facts.tablesFree === 0) return `No free tables (${facts.tablesTotal} total)`;
     return `${facts.tablesFree} of ${facts.tablesTotal} tables free`;
   }
   return null;

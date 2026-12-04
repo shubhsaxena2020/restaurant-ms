@@ -14,10 +14,10 @@ for (const who of ["owner", "manager", "cashier"] as Who[]) {
     // the number is the real free/total table count from the floor board
     await cta.hover();
     await expect(stake).toBeVisible();
-    await expect(stake).toHaveText(/^New order · (\d+ of \d+ tables free|All \d+ tables busy)$/);
+    await expect(stake).toHaveText(/^New order · (\d+ of \d+ tables free|No free tables \(\d+ total\))$/);
     const busyKpi = (await page.getByText(/^\d+ \/ \d+$/).first().textContent())!;
     const [busy, total] = busyKpi.split("/").map((x) => Number(x.trim()));
-    const m = (await stake.textContent())!.match(/(\d+) of (\d+)|All (\d+)/)!;
+    const m = (await stake.textContent())!.match(/(\d+) of (\d+)|No free tables \((\d+) total/)!;
     if (m[1]) { expect(Number(m[2])).toBe(total); expect(Number(m[1])).toBeLessThanOrEqual(total - busy); } else expect(Number(m[3])).toBe(total);
     await page.mouse.move(0, 0);
     await expect(stake).toBeHidden();

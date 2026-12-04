@@ -41,7 +41,7 @@ export function OrderComposer({ order, catalog, perms, reasons, tables, layout, 
   const [splitOpen, setSplitOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(layout === "desktop");
   const menuRef = React.useRef<HTMLDivElement>(null);
-  useFocusTrap(menuRef, layout === "phone" && menuOpen, () => setMenuOpen(false));
+  useFocusTrap(menuRef, layout === "phone" && menuOpen && order.status === "open", () => setMenuOpen(false));
   const [act, actPending] = useAct();
   const hydrated = useHydrated();
   // Buttons stay disabled until this screen is interactive, so early taps are not lost.

@@ -277,7 +277,7 @@ describe("guests and staff helpers", () => {
 describe("dashboard CTA stake", () => {
   it("New order shows real free-table counts and nothing when there is no floor", () => {
     expect(ctaStake("new-order", { tablesFree: 4, tablesTotal: 12 })).toBe("4 of 12 tables free");
-    expect(ctaStake("new-order", { tablesFree: 0, tablesTotal: 8 })).toBe("All 8 tables busy");
+    expect(ctaStake("new-order", { tablesFree: 0, tablesTotal: 8 })).toBe("No free tables (8 total)");
     expect(ctaStake("new-order", { tablesFree: 0, tablesTotal: 0 })).toBeNull();
   });
   it("other CTAs have no invented stake", () => {

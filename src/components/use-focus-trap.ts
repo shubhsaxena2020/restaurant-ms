@@ -2,7 +2,7 @@
 
 import * as React from "react";
 
-const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href],summary,button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /**
  * Modal behaviour for hand-rolled overlays: while `active`, Tab/Shift+Tab wrap inside `ref`, Escape calls
@@ -21,6 +21,9 @@ export function useFocusTrap(ref: React.RefObject<HTMLElement | null>, active: b
     const onKey = (e: KeyboardEvent) => {
       const root = ref.current;
       if (!root) return;
+      // A nested modal (e.g. a Radix dialog portalled outside `root`) owns Tab/Escape while it has focus.
+      const owner = (e.target as Element | null)?.closest?.('[role="dialog"],[role="alertdialog"]');
+      if (owner && owner !== root) return;
       if (e.key === "Escape") {
         esc.current?.();
         return;
