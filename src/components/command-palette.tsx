@@ -3,7 +3,7 @@
 import { Command } from "cmdk";
 import { Search } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export type PaletteItem = { id: string; label: string; href: string; key?: string };
 export type PaletteGroup = { heading: string; items: PaletteItem[] };
@@ -13,6 +13,20 @@ export function CommandPalette({ groups }: { groups: PaletteGroup[] }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
+  const opener = useRef<HTMLElement | null>(null);
+
+  // Remember what had focus when the palette opened; give it back on close (unless a navigation removed it).
+  useEffect(() => {
+    if (!open) return;
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      const el = opener.current;
+      opener.current = null;
+      requestAnimationFrame(() => {
+        if (el?.isConnected) el.focus();
+      });
+    };
+  }, [open]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -49,9 +63,9 @@ export function CommandPalette({ groups }: { groups: PaletteGroup[] }) {
         type="button"
         onClick={() => setOpen(true)}
         className="no-print inline-flex h-8 items-center gap-2 rounded-md border border-stone-300 bg-white px-2.5 text-[13px] text-stone-600 hover:bg-stone-50"
-        aria-label="Open command palette"
       >
         <Search className="h-3.5 w-3.5" aria-hidden />
+        <span className="sr-only">Open command palette:</span>
         <span className="hidden sm:inline">Search</span>
         <kbd className="rounded border border-stone-200 px-1 font-mono text-[11px] text-stone-600">Ctrl K</kbd>
       </button>
@@ -64,7 +78,7 @@ export function CommandPalette({ groups }: { groups: PaletteGroup[] }) {
         label="Command palette"
         onKeyDown={onKeyDown}
         overlayClassName="fixed inset-0 z-50 bg-stone-900/40"
-        contentClassName="fixed left-1/2 top-[15%] z-50 w-[calc(100vw-2rem)] max-w-lg -transtone-x-1/2 overflow-hidden rounded-xl border border-stone-200 bg-white"
+        contentClassName="fixed left-1/2 top-[15%] z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 overflow-hidden rounded-xl border border-stone-200 bg-white"
       >
         <Command.Input value={q} onValueChange={setQ} placeholder="Search pages and actions…" className="h-12 w-full border-b border-stone-200 px-4 text-sm text-stone-900 outline-none placeholder:text-stone-500" />
         <Command.List className="max-h-80 overflow-y-auto p-2 text-sm">
