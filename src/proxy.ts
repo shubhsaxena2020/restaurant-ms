@@ -6,6 +6,8 @@ import { NextResponse, type NextRequest } from "next/server";
  * aggregator webhook.
  */
 export function proxy(req: NextRequest) {
+  // A NUL byte (%00) in the URL reaches Postgres as text, which rejects it (error 22021) and crashes the page.
+  if (/%00/i.test(req.url)) return new NextResponse("Bad request", { status: 400 });
   if (!req.cookies.has("rms_session")) {
     const url = req.nextUrl.clone();
     url.pathname = "/login";
