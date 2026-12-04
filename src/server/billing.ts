@@ -85,7 +85,7 @@ export async function generateBill(db: DB, a: { orderId: string; splits?: string
     const [outlet] = await tx.select().from(outlets).where(eq(outlets.id, o.outletId)).limit(1);
     const mode = taxModeFor(o, cfg.billing.gstScheme);
     const packingByItem = new Map((await tx.select({ id: menuItems.id, p: menuItems.packingCharge }).from(menuItems).where(inArray(menuItems.id, [...new Set(items.map((i) => i.itemId))]))).map((r) => [r.id, r.p]));
-    const existing = await tx.select().from(bills).where(and(eq(bills.orderId, o.id), eq(bills.status, "open"), eq(bills.paid, 0))).orderBy(asc(bills.createdAt));
+    const existing = await tx.select().from(bills).where(and(eq(bills.orderId, o.id), eq(bills.status, "open"), eq(bills.paid, 0))).orderBy(asc(bills.createdAt), asc(bills.number));
     const out: Bill[] = [];
     for (let k = 0; k < splits.length; k++) {
       const subset = items.filter((i) => splits[k].includes(i.id));
