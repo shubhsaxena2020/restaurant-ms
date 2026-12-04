@@ -605,7 +605,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
   }
 
   // ---------- Counters (so new numbers continue the series) ----------
-  await db.insert(s.counters).values([...counters].map(([key, value]) => ({ key, value }))).onConflictDoNothing();
+  if (counters.size) await db.insert(s.counters).values([...counters].map(([key, value]) => ({ key, value }))).onConflictDoNothing();
   await db.insert(s.auditLog).values({ userName: "system", action: "seed.demo", details: { days: DAYS, orders: orders.length, bills: billRows.length } });
   return { skipped: false, bills: billRows.length };
 }
