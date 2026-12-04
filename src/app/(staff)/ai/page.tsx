@@ -77,7 +77,7 @@ export default async function AiPage() {
         </details>
       </Section>
       <Section id="menu-engineering" title="Menu engineering (last 30 days)" description={`Kasavana-Smith per category: popular = menu mix ≥ 70% of a fair share; profitable = contribution margin ≥ category average. ${meCounts.star} stars · ${meCounts.plowhorse} plowhorses · ${meCounts.puzzle} puzzles · ${meCounts.dog} dogs.`} bodyClassName="p-0">
-        <div className="max-h-[520px] overflow-auto">
+        <div className="max-h-[520px] overflow-auto" tabIndex={0} role="region" aria-label="Menu engineering table">
           <table className="w-full text-sm" data-testid="menu-engineering">
             <thead className="sticky top-0 bg-stone-50 text-left text-xs text-muted-foreground">
               <tr>

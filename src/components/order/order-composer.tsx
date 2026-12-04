@@ -15,6 +15,7 @@ import { MenuBrowser } from "./menu-browser";
 import { ReasonDialog } from "./reason-dialog";
 import { useAct } from "./use-act";
 import { useHydrated } from "@/components/use-hydrated";
+import { useFocusTrap } from "@/components/use-focus-trap";
 
 export type ComposerPerms = { cancelSent: boolean; complimentary: boolean; printBill: boolean };
 export type TableOption = { id: string; name: string; status: string; orderId: string | null };
@@ -39,6 +40,8 @@ export function OrderComposer({ order, catalog, perms, reasons, tables, layout, 
   const [moveOpen, setMoveOpen] = React.useState(false);
   const [splitOpen, setSplitOpen] = React.useState(false);
   const [menuOpen, setMenuOpen] = React.useState(layout === "desktop");
+  const menuRef = React.useRef<HTMLDivElement>(null);
+  useFocusTrap(menuRef, layout === "phone" && menuOpen, () => setMenuOpen(false));
   const [act, actPending] = useAct();
   const hydrated = useHydrated();
   // Buttons stay disabled until this screen is interactive, so early taps are not lost.
@@ -271,7 +274,7 @@ export function OrderComposer({ order, catalog, perms, reasons, tables, layout, 
             </div>
           )}
           {menuOpen && open && (
-            <div className="fixed inset-0 z-40 flex flex-col bg-stone-50" role="dialog" aria-label="Menu">
+            <div ref={menuRef} className="fixed inset-0 z-40 flex flex-col bg-stone-50" role="dialog" aria-modal="true" aria-label="Menu">
               <div className="flex items-center justify-between border-b bg-white px-3 py-2">
                 <p className="font-semibold">Add items · {order.tableName ? `Table ${order.tableName}` : `#${order.number}`}</p>
                 <Button variant="ghost" size="icon" onClick={() => setMenuOpen(false)} aria-label="Close menu">

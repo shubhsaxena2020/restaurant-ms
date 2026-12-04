@@ -15,7 +15,7 @@ import { useHydrated } from "@/components/use-hydrated";
 type Agg = { id: string; platform: "swiggy" | "zomato"; externalId: string; status: string; items: AggItem[]; customerName: string; instructions: string; itemTotal: number; platformFee: number; acceptBy: string; prepMinutes: number; riderName: string; rejectReason: string; receivedAt: string; acceptedAt: string | null; readyAt: string | null; pickedAt: string | null };
 type Qr = { id: string; table: string; status: string; guestName: string; createdAt: string; rejectReason: string; lines: string[] };
 
-const PF: Record<string, string> = { swiggy: "bg-orange-500", zomato: "bg-red-600" };
+const PF: Record<string, string> = { swiggy: "bg-orange-700", zomato: "bg-red-600" };
 
 export function OnlineBoard({ agg, qr, rejectReasons, canManage, canQr, platforms }: { agg: Agg[]; qr: Qr[]; rejectReasons: string[]; canManage: boolean; canQr: boolean; platforms: { swiggy: boolean; zomato: boolean } }) {
   const [act, actPending] = useAct();

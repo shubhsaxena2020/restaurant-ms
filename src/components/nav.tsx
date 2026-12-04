@@ -7,6 +7,7 @@ import {
   BarChart3, BookOpen, Bot, CalendarClock, ChefHat, Clock, ClipboardList, Coffee, LayoutDashboard, LayoutGrid, Menu, MonitorSmartphone, Package, ReceiptIndianRupee, ScrollText, Settings, Shield, ShoppingBag, Smartphone, Users, Wallet, X, ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useFocusTrap } from "@/components/use-focus-trap";
 
 const ICONS = {
   dashboard: LayoutDashboard,
@@ -70,7 +71,7 @@ function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => voi
         ))}
         {more.length > 0 && (
           <details open={moreActive} className="group">
-            <summary className="flex cursor-pointer list-none items-center gap-1 px-2 pb-1.5 text-[11px] font-medium tracking-[0.06em] text-stone-400 uppercase [&::-webkit-details-marker]:hidden">
+            <summary className="flex min-h-6 cursor-pointer list-none items-center gap-1 px-2 pb-1.5 text-[11px] font-medium tracking-[0.06em] text-stone-400 uppercase [&::-webkit-details-marker]:hidden">
               More ({more.length})
               <ChevronRight className="size-3 transition-transform group-open:rotate-90" aria-hidden />
             </summary>
@@ -102,6 +103,8 @@ export function SideNav({ items, name, tagline }: { items: NavItem[]; name: stri
   const openerRef = React.useRef<HTMLButtonElement>(null);
   const closeRef = React.useRef<HTMLButtonElement>(null);
   const first = React.useRef(true);
+  const dialogRef = React.useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef, open);
   React.useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -128,7 +131,7 @@ export function SideNav({ items, name, tagline }: { items: NavItem[]; name: stri
         <Menu className="size-5" aria-hidden />
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div ref={dialogRef} className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-stone-950 shadow-xl">
             <button ref={closeRef} type="button" className="absolute top-4 right-3 rounded-lg p-1.5 text-stone-400 hover:bg-white/10" aria-label="Close menu" onClick={() => setOpen(false)}>

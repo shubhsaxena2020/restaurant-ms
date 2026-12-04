@@ -37,7 +37,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <p className="text-4xl leading-tight font-semibold tracking-tight">{brand.tagline}</p>
           <p className="mt-4 max-w-md text-stone-400">Tables, KOTs, kitchen display, GST bills, Swiggy/Zomato orders, stock, guests and reports: one system for every outlet.</p>
         </div>
-        <p className="relative text-xs text-stone-500">Restaurant MS</p>
+        <p className="relative text-xs text-stone-400">Restaurant MS</p>
       </div>
       <div className="flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-sm">

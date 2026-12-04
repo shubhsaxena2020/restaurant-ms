@@ -82,7 +82,6 @@ export function MenuBrowser({ catalog, onPick, compact = false }: { catalog: Cat
               compact && "items-center py-3",
             )}
             data-testid="menu-item"
-            aria-label={`Add ${it.name}`}
           >
             <FoodMark type={it.foodType} className="mt-0.5" />
             <span className="min-w-0 flex-1">
@@ -92,7 +91,7 @@ export function MenuBrowser({ catalog, onPick, compact = false }: { catalog: Cat
                 {!it.available && " · out of stock"}
               </span>
             </span>
-            {!compact && <span className="font-mono text-[10px] text-stone-400">{it.code}</span>}
+            {!compact && <span className="font-mono text-[10px] text-stone-600">{it.code}</span>}
           </button>
         ))}
         {!items.length && <p className="col-span-full py-6 text-center text-sm text-muted-foreground">No dishes match.</p>}

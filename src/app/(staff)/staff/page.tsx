@@ -174,7 +174,7 @@ export default async function StaffPage() {
           </ActionForm>
         </Section>
         <Section title="What each role can do">
-          <div className="max-h-80 overflow-auto">
+          <div className="max-h-80 overflow-auto" tabIndex={0} role="region" aria-label="Role permissions table">
             <table className="w-full text-[11px]">
               <thead className="sticky top-0 bg-white text-left text-muted-foreground">
                 <tr>
