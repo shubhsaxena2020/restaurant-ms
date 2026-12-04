@@ -99,21 +99,40 @@ function Brand({ name, tagline }: { name: string; tagline: string }) {
 
 export function SideNav({ items, name, tagline }: { items: NavItem[]; name: string; tagline: string }) {
   const [open, setOpen] = React.useState(false);
+  const openerRef = React.useRef<HTMLButtonElement>(null);
+  const closeRef = React.useRef<HTMLButtonElement>(null);
+  const first = React.useRef(true);
+  React.useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    if (open) closeRef.current?.focus();
+    else openerRef.current?.focus();
+  }, [open]);
+  React.useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
   return (
     <>
       <aside className="no-print fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-stone-950 lg:flex">
         <Brand name={name} tagline={tagline} />
         <Links items={items} />
       </aside>
-      <button type="button" className="no-print fixed top-3.5 left-3 z-40 rounded-lg p-2 text-stone-700 hover:bg-stone-100 lg:hidden" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
-        <Menu className="size-5" />
+      <button ref={openerRef} type="button" className="no-print fixed top-3.5 left-3 z-40 rounded-lg p-2 text-stone-700 hover:bg-stone-100 lg:hidden" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)}>
+        <Menu className="size-5" aria-hidden />
       </button>
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
           <aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-stone-950 shadow-xl">
-            <button type="button" className="absolute top-4 right-3 rounded-lg p-1.5 text-stone-400 hover:bg-white/10" aria-label="Close menu" onClick={() => setOpen(false)}>
-              <X className="size-5" />
+            <button ref={closeRef} type="button" className="absolute top-4 right-3 rounded-lg p-1.5 text-stone-400 hover:bg-white/10" aria-label="Close menu" onClick={() => setOpen(false)}>
+              <X className="size-5" aria-hidden />
             </button>
             <Brand name={name} tagline={tagline} />
             <Links items={items} onNavigate={() => setOpen(false)} />
