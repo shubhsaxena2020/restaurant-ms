@@ -11,8 +11,10 @@ import { OutletSwitcher, SideNav, type NavItem } from "@/components/nav";
 import { logoutAction, switchOutletAction } from "@/actions/session";
 import { pendingOnlineCount } from "@/server/views";
 import { fmtDate, todayIST } from "@/lib/time";
+import { CommandPalette, type PaletteGroup } from "@/components/command-palette";
+import { quickActionsFor } from "@/lib/quick-actions";
 
-const NAV: { href: string; label: string; icon: NavItem["icon"]; perm: Permission; group: string }[] = [
+const NAV: { href: string; label: string; icon: NavItem["icon"]; perm: Permission; group: string; secondary?: boolean; pinned?: boolean }[] = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", perm: "dashboard.view", group: "Service" },
   { href: "/floor", label: "Floor & tables", icon: "floor", perm: "floor.view", group: "Service" },
   { href: "/pos", label: "POS (billing)", icon: "pos", perm: "pos.use", group: "Service" },
@@ -22,15 +24,15 @@ const NAV: { href: string; label: string; icon: NavItem["icon"]; perm: Permissio
   { href: "/orders", label: "Orders & bills", icon: "orders", perm: "orders.view", group: "Service" },
   { href: "/day-close", label: "Day close", icon: "dayclose", perm: "dayclose.close", group: "Service" },
   { href: "/reservations", label: "Reservations", icon: "reservations", perm: "reservations.manage", group: "Guests" },
-  { href: "/customers", label: "Customers & loyalty", icon: "customers", perm: "customers.view", group: "Guests" },
+  { href: "/customers", label: "Customers & loyalty", icon: "customers", perm: "customers.view", group: "Guests", secondary: true },
   { href: "/menu", label: "Menu & recipes", icon: "menu", perm: "menu.view", group: "Back office" },
   { href: "/inventory", label: "Inventory", icon: "inventory", perm: "inventory.view", group: "Back office" },
   { href: "/staff", label: "Staff & attendance", icon: "staff", perm: "staff.manage", group: "Back office" },
-  { href: "/clock", label: "Clock in / out", icon: "clock", perm: "clock.self", group: "Back office" },
+  { href: "/clock", label: "Clock in / out", icon: "clock", perm: "clock.self", group: "Back office", secondary: true },
   { href: "/reports", label: "Reports", icon: "reports", perm: "reports.view", group: "Insights" },
-  { href: "/ai", label: "AI insights", icon: "ai", perm: "ai.view", group: "Insights" },
-  { href: "/settings", label: "Settings", icon: "settings", perm: "settings.ops", group: "Admin" },
-  { href: "/audit", label: "Audit log", icon: "audit", perm: "audit.view", group: "Admin" },
+  { href: "/ai", label: "AI insights", icon: "ai", perm: "ai.view", group: "Insights", secondary: true },
+  { href: "/settings", label: "Settings", icon: "settings", perm: "settings.ops", group: "Admin", pinned: true },
+  { href: "/audit", label: "Audit log", icon: "audit", perm: "audit.view", group: "Admin", secondary: true },
 ];
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
@@ -44,8 +46,12 @@ export default async function StaffLayout({ children }: { children: React.ReactN
     opOutlet(db, user),
   ]);
   const pending = can(user.role, "online.view") ? await pendingOnlineCount(db, op) : 0;
-  const items: NavItem[] = NAV.filter((n) => can(user.role, n.perm)).map(({ href, label, icon, group }) => ({ href, label, icon, group, badge: href === "/online" ? pending : undefined }));
+  const items: NavItem[] = NAV.filter((n) => can(user.role, n.perm)).map(({ href, label, icon, group, secondary, pinned }) => ({ href, label, icon, group, secondary, pinned, badge: href === "/online" ? pending : undefined }));
   const outletName = !allOutlets && user.outletId ? undefined : outletList.find((o) => o.id === (scoped ?? op))?.name;
+  const palette: PaletteGroup[] = [
+    { heading: "Quick actions", items: quickActionsFor(user.role).map((a) => ({ id: a.id, label: a.label, href: a.href, key: a.key })) },
+    { heading: "Go to", items: items.map((i) => ({ id: i.href, label: i.label, href: i.href })) },
+  ];
   return (
     <div style={{ ["--brand" as string]: brand.primaryColor, ["--brand-2" as string]: brand.accentColor }}>
       <SideNav items={items} name={brand.shortName} tagline={outletName ?? brand.tagline} />
@@ -55,7 +61,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             DEMO DATA · fictional restaurant, staff and guests · do not enter real guest information yet
           </div>
         )}
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-white/90 px-4 pl-14 backdrop-blur lg:pl-8">
+        <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-white px-4 pl-14 lg:pl-8">
           <div className="flex min-w-0 items-center gap-3">
             <p className="hidden text-sm text-muted-foreground md:block">
               <span className="font-medium text-stone-900">{fmtDate(todayIST())}</span> IST
@@ -63,6 +69,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             {allOutlets && outletList.length > 1 && <OutletSwitcher outlets={outletList} value={scoped ?? "all"} allowAll action={switchOutletAction} />}
           </div>
           <div className="flex items-center gap-1">
+            <CommandPalette groups={palette} />
             <Link href="/account" className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-stone-50" aria-label="My account">
               <span className="flex size-8 items-center justify-center rounded-full bg-stone-900 text-xs font-semibold text-white" aria-hidden>
                 {user.name.replace(/\(.*?\)/g, "").trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase()).join("")}

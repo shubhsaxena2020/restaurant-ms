@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import * as React from "react";
 import {
-  BarChart3, BookOpen, Bot, CalendarClock, ChefHat, Clock, ClipboardList, Coffee, LayoutDashboard, LayoutGrid, Menu, MonitorSmartphone, Package, ReceiptIndianRupee, ScrollText, Settings, Shield, ShoppingBag, Smartphone, Users, Wallet, X,
+  BarChart3, BookOpen, Bot, CalendarClock, ChefHat, Clock, ClipboardList, Coffee, LayoutDashboard, LayoutGrid, Menu, MonitorSmartphone, Package, ReceiptIndianRupee, ScrollText, Settings, Shield, ShoppingBag, Smartphone, Users, Wallet, X, ChevronRight,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -30,41 +30,55 @@ const ICONS = {
   bills: ReceiptIndianRupee,
 } as const;
 
-export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string; badge?: number };
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS; group: string; badge?: number; secondary?: boolean; pinned?: boolean };
 
 function Links({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
   const path = usePathname();
-  const groups = [...new Set(items.map((i) => i.group))];
+  const pinned = items.filter((i) => i.pinned);
+  const more = items.filter((i) => i.secondary && !i.pinned);
+  const main = items.filter((i) => !i.secondary && !i.pinned);
+  const groups = [...new Set(main.map((i) => i.group))];
+  const isActive = (href: string) => path === href || path.startsWith(href + "/");
+  const moreActive = more.some((i) => isActive(i.href));
+  const renderItem = (i: NavItem) => {
+    const Icon = ICONS[i.icon];
+    const active = isActive(i.href);
+    return (
+      <li key={i.href}>
+        <Link
+          href={i.href}
+          prefetch={false}
+          onClick={onNavigate}
+          aria-current={active ? "page" : undefined}
+          className={cn("flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13px] transition-colors", active ? "bg-white/10 font-medium text-white" : "text-stone-300 hover:bg-white/5 hover:text-white")}
+        >
+          <Icon className="size-4 shrink-0 text-stone-400" aria-hidden />
+          <span className="flex-1 truncate">{i.label}</span>
+          {i.badge ? <span className="rounded-full bg-[var(--brand)] px-1.5 text-[11px] font-semibold text-white">{i.badge}</span> : null}
+        </Link>
+      </li>
+    );
+  };
   return (
-    <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
-      {groups.map((g) => (
-        <div key={g}>
-          <p className="px-2 pb-1.5 text-[10px] font-semibold tracking-widest text-stone-500 uppercase">{g}</p>
-          <ul className="space-y-0.5">
-            {items
-              .filter((i) => i.group === g)
-              .map((i) => {
-                const Icon = ICONS[i.icon];
-                const active = path === i.href || path.startsWith(i.href + "/");
-                return (
-                  <li key={i.href}>
-                    <Link
-                      href={i.href}
-                      prefetch={false}
-                      onClick={onNavigate}
-                      aria-current={active ? "page" : undefined}
-                      className={cn("flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors", active ? "bg-white/10 text-white" : "text-stone-400 hover:bg-white/5 hover:text-stone-100")}
-                    >
-                      <Icon className={cn("size-4 shrink-0", active && "text-[color:var(--brand-light,#fbbf24)]")} aria-hidden />
-                      <span className="flex-1 truncate">{i.label}</span>
-                      {i.badge ? <span className="rounded-full bg-[var(--brand)] px-1.5 text-[10px] font-semibold text-white">{i.badge}</span> : null}
-                    </Link>
-                  </li>
-                );
-              })}
-          </ul>
-        </div>
-      ))}
+    <nav aria-label="Main" className="flex min-h-0 flex-1 flex-col px-3 py-4">
+      <div className="flex-1 space-y-5 overflow-y-auto">
+        {groups.map((g) => (
+          <div key={g}>
+            <p className="px-2 pb-1.5 text-[11px] font-medium tracking-[0.06em] text-stone-400 uppercase">{g}</p>
+            <ul className="space-y-0.5">{main.filter((i) => i.group === g).map(renderItem)}</ul>
+          </div>
+        ))}
+        {more.length > 0 && (
+          <details open={moreActive} className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-1 px-2 pb-1.5 text-[11px] font-medium tracking-[0.06em] text-stone-400 uppercase [&::-webkit-details-marker]:hidden">
+              More ({more.length})
+              <ChevronRight className="size-3 transition-transform group-open:rotate-90" aria-hidden />
+            </summary>
+            <ul className="space-y-0.5">{more.map(renderItem)}</ul>
+          </details>
+        )}
+      </div>
+      {pinned.length > 0 && <ul className="shrink-0 space-y-0.5 border-t border-white/10 pt-3">{pinned.map(renderItem)}</ul>}
     </nav>
   );
 }
@@ -77,7 +91,7 @@ function Brand({ name, tagline }: { name: string; tagline: string }) {
       </span>
       <div className="min-w-0 leading-tight">
         <p className="truncate text-sm font-semibold text-white">{name}</p>
-        <p className="truncate text-[11px] text-stone-500">{tagline}</p>
+        <p className="truncate text-[11px] text-stone-400">{tagline}</p>
       </div>
     </div>
   );
