@@ -6,11 +6,11 @@
 export type DemoIngredient = { key: string; name: string; unit: "kg" | "l" | "pc" | "pack"; cat: string; cost: number; reorder: number; par: number; pack: number; lead: number; supplier: string };
 
 export const SUPPLIERS = [
-  { key: "dairy", name: "Gwala Dairy Supplies (DEMO)", phone: "9000030001" },
-  { key: "meat", name: "Fresh Cuts Meat Mart (DEMO)", phone: "9000030002" },
-  { key: "veg", name: "Naubasta Mandi Vegetables (DEMO)", phone: "9000030003" },
-  { key: "grocery", name: "Kanpur Kirana Wholesale (DEMO)", phone: "9000030004" },
-  { key: "bev", name: "Cool Drinks Distributors (DEMO)", phone: "9000030005" },
+  { key: "dairy", name: "Gwala Dairy Supplies (DEMO)", phone: "5000030001" },
+  { key: "meat", name: "Fresh Cuts Meat Mart (DEMO)", phone: "5000030002" },
+  { key: "veg", name: "Naubasta Mandi Vegetables (DEMO)", phone: "5000030003" },
+  { key: "grocery", name: "Kanpur Kirana Wholesale (DEMO)", phone: "5000030004" },
+  { key: "bev", name: "Cool Drinks Distributors (DEMO)", phone: "5000030005" },
 ];
 
 export const INGREDIENTS: DemoIngredient[] = [

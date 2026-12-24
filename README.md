@@ -56,6 +56,10 @@ E2E_BASE_URL=http://localhost:3217 npm run test:e2e   # Playwright, desktop + Pi
 
 There is **no in-memory fallback** in the app: without a database it refuses to start its data layer and `/api/health` returns 503 (the Gym MS lesson: per-instance demo databases broke production). After changing `src/db/schema.ts`: `npm run db:generate`.
 
+## Fresh demo data before showing it
+
+`npm run demo:reset` (with `DATABASE_URL` set) is a dry run: it prints the target, what would be deleted and inserted, and rolls back. `npm run demo:reset -- --apply --confirm=<code it printed>` writes. It keeps logins, outlets and settings, replaces everything else (including menu edits) and refuses a database that does not look like the demo.
+
 ## Tests
 
 - `npm test`: 62 unit tests (Vitest): pure GST/AI maths, domain flows on PGlite, and **true-parallel races on a real Postgres** when `TEST_DATABASE_URL` points at a spare database (KOT and bill numbering, last free table, stock deduction, double settle, duplicate webhooks).
@@ -75,6 +79,7 @@ There is **no in-memory fallback** in the app: without a database it refuses to 
 | `DB_POOL_MAX` | optional | Connections per server instance (production: 3) |
 | `AGGREGATOR_WEBHOOK_SECRET` | yes for the webhook | HMAC key for `x-signature` on `/api/aggregator/webhook` |
 | `SHOW_DEMO_BANNER` | optional | `1` shows the DEMO banner and demo logins on the sign-in page |
+| `DEMO_AUTO_REFRESH` | optional, off | `1` (with `SHOW_DEMO_BANNER=1`) rebuilds the demo data around the current time at sign-in when it is over 2 hours old and nothing was changed in the last 30 minutes. Visitor changes are lost |
 | `SEED_DEMO` | optional | `1` seeds DEMO data during the Vercel build (only if the DB has no users) |
 | `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | optional | Any OpenAI-compatible endpoint. Unset = built-in engines (clearly labelled) |
 | `PUBLIC_URL` | optional | Base URL printed in table QR codes (defaults to the request host) |

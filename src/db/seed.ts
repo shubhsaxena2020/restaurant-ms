@@ -1,8 +1,10 @@
 /**
  * DEMO dataset: fictional "Kesar Kulhad Kitchen", two Kanpur outlets, ~124 menu items with
  * recipes, staff for every role, ~60 days of orders/KOTs/bills/payments, stock history, guests,
- * reservations, reviews and a live service in progress. All names, phones (90000…), GSTIN and
- * FSSAI numbers are fake. Deterministic (seeded PRNG) so every run produces the same story.
+ * reservations, reviews and a live service in progress. Names are invented; guest, supplier and
+ * outlet phones use 5000… (never an Indian mobile); GSTIN and FSSAI numbers are placeholders.
+ * Deterministic (seeded PRNG) and placed relative to `now`: today has a finished lunch, then tables
+ * open for 10 to 70 minutes.
  */
 import bcrypt from "bcryptjs";
 import { sql } from "drizzle-orm";
@@ -10,7 +12,7 @@ import type { DB } from "./index";
 import * as s from "./schema";
 import { computeBill } from "@/lib/billing-math";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
-import { addDays, businessDate, financialYear, istInstant, shortFY, weekday } from "@/lib/time";
+import { addDays, businessDate, financialYear, istDate, istHour, istInstant, shortFY, weekday } from "@/lib/time";
 import { ADDON_GROUPS, ADDON_RECIPES, INGREDIENTS, MENU, SUPPLIERS } from "./demo-menu";
 
 export const DEMO_PASSWORDS = {
@@ -41,9 +43,13 @@ async function bulk<T extends Parameters<DB["insert"]>[0]>(db: DB, table: T, row
   for (let i = 0; i < rows.length; i += size) await db.insert(table).values(rows.slice(i, i + size) as never);
 }
 
-export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: Date } = {}): Promise<{ skipped: boolean; bills: number }> {
+/** Ids kept across a demo reset, so logins, sessions and printed table QR codes keep working. */
+export type Reuse = { outlets: Map<string, string>; tables: Map<string, string>; users: Map<string, string> };
+
+export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: Date; reuse?: Reuse } = {}): Promise<{ skipped: boolean; bills: number }> {
+  const reuse = opts.reuse;
   const existing = await db.select({ n: sql<number>`count(*)::int` }).from(s.users);
-  if ((existing[0]?.n ?? 0) > 0) return { skipped: true, bills: 0 };
+  if (!reuse && (existing[0]?.n ?? 0) > 0) return { skipped: true, bills: 0 };
   const rnd = prng(20261130);
   const pick = <T,>(a: readonly T[]) => a[Math.floor(rnd() * a.length)];
   const chance = (p: number) => rnd() < p;
@@ -52,17 +58,19 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
   const live = opts.live ?? true;
   const cutoff = DEFAULT_SETTINGS.ops.dayCutoffHour;
   const today = businessDate(now, cutoff);
+  const MIN = 60_000;
+  const notAfterNow = (d: Date) => (d > now ? now : d);
 
   // ---------- Settings ----------
   await db.insert(s.settings).values(Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({ key, value }))).onConflictDoNothing();
 
   // ---------- Outlets, floors, tables, stations ----------
-  const swn = { id: uid(), name: "Swaroop Nagar", code: "SWN", address: "117/A, Swaroop Nagar Main Road, Kanpur 208002 (DEMO address)", phone: "9000010001", gstin: "09AAAAA0000A1Z5", fssai: "10000000000001", fssaiExpiry: addDays(today, 45), billPrefix: "SWN", stateCode: "09", upiId: "kesarkulhad.swn@okaxis" };
-  const kkd = { id: uid(), name: "Kakadeo", code: "KKD", address: "Shop 4, Kakadeo Market, Kanpur 208025 (DEMO address)", phone: "9000010002", gstin: "09AAAAA0000A1Z5", fssai: "10000000000002", fssaiExpiry: addDays(today, 300), billPrefix: "KKD", stateCode: "09", upiId: "kesarkulhad.kkd@okaxis" };
-  await db.insert(s.outlets).values([
-    { ...swn, createdAt: new Date(now.getTime() - 400 * 86400_000) },
-    { ...kkd, createdAt: new Date(now.getTime() - 300 * 86400_000) },
-  ]);
+  const swn = { id: reuse?.outlets.get("SWN") ?? uid(), name: "Swaroop Nagar", code: "SWN", address: "117/A, Swaroop Nagar Main Road, Kanpur 208002 (DEMO address)", phone: "5000010001", gstin: "09AAAAA0000A1Z5", fssai: "10000000000001", fssaiExpiry: addDays(today, 45), billPrefix: "SWN", stateCode: "09", upiId: "kesarkulhad.swn@invalid" };
+  const kkd = { id: reuse?.outlets.get("KKD") ?? uid(), name: "Kakadeo", code: "KKD", address: "Shop 4, Kakadeo Market, Kanpur 208025 (DEMO address)", phone: "5000010002", gstin: "09AAAAA0000A1Z5", fssai: "10000000000002", fssaiExpiry: addDays(today, 300), billPrefix: "KKD", stateCode: "09", upiId: "kesarkulhad.kkd@invalid" };
+  for (const [o, age] of [[swn, 400], [kkd, 300]] as const) {
+    const { id, ...details } = o;
+    await db.insert(s.outlets).values({ id, ...details, createdAt: new Date(now.getTime() - age * 86400_000) }).onConflictDoUpdate({ target: s.outlets.code, set: { ...details, active: true } });
+  }
   const floorDefs = [
     { outlet: swn.id, name: "Ground floor", tables: [["T1", 2], ["T2", 4], ["T3", 4], ["T4", 4], ["T5", 6], ["T6", 4], ["T7", 8]] },
     { outlet: swn.id, name: "First floor (AC)", tables: [["F1", 4], ["F2", 4], ["F3", 6], ["F4", 2], ["F5", 10]] },
@@ -74,7 +82,8 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
   for (const f of floorDefs) {
     const floorId = uid();
     await db.insert(s.floors).values({ id: floorId, outletId: f.outlet, name: f.name, sort: fi++ });
-    const rows = f.tables.map(([name, seats], i) => ({ id: uid(), outletId: f.outlet, floorId, name, seats, sort: i }));
+    const code = f.outlet === swn.id ? "SWN" : "KKD";
+    const rows = f.tables.map(([name, seats], i) => ({ id: reuse?.tables.get(`${code}/${name}`) ?? uid(), outletId: f.outlet, floorId, name, seats, sort: i }));
     await db.insert(s.tables).values(rows);
     tablesByOutlet.set(f.outlet, [...(tablesByOutlet.get(f.outlet) ?? []), ...rows]);
   }
@@ -175,8 +184,8 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
     { name: "Kakadeo Kitchen (KDS)", email: "kitchen.kkd@kesar.demo", phone: "9000020032", role: "kitchen", outlet: kkd.id },
     { name: "Suresh Pal (Store)", email: "inventory@kesar.demo", phone: "9000020041", role: "inventory", outlet: swn.id },
   ];
-  const staff = staffDefs.map((d) => ({ id: uid(), ...d }));
-  await db.insert(s.users).values(staff.map((u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, outletId: u.outlet, passwordHash: hashes[u.role as keyof typeof hashes] })));
+  const staff = staffDefs.map((d) => ({ id: reuse?.users.get(d.email!) ?? uid(), ...d }));
+  await db.insert(s.users).values(staff.map((u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, outletId: u.outlet, passwordHash: hashes[u.role as keyof typeof hashes] }))).onConflictDoNothing(); // existing accounts stay as they are
   const sid = (email: string) => staff.find((u) => u.email === email)!.id;
   const captains = { [swn.id]: [sid("captain@kesar.demo"), sid("captain2@kesar.demo"), sid("captain3@kesar.demo")], [kkd.id]: [sid("captain.kkd@kesar.demo"), sid("captain2.kkd@kesar.demo")] };
   const cashiers = { [swn.id]: [sid("cashier@kesar.demo"), sid("manager@kesar.demo")], [kkd.id]: [sid("cashier.kkd@kesar.demo"), sid("manager.kkd@kesar.demo")] };
@@ -185,10 +194,10 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
 
   // ---------- Guests ----------
   const FIRST = ["Aarav", "Vivaan", "Aditya", "Ananya", "Diya", "Ishaan", "Kabir", "Meera", "Riya", "Saanvi", "Arjun", "Kavya", "Nikhil", "Pooja", "Rohan", "Shreya", "Tanvi", "Uday", "Varun", "Yash", "Sakshi", "Harsh", "Nidhi", "Gaurav", "Pallavi", "Manish", "Ritu", "Sanjay", "Swati", "Abhishek"];
-  const LAST = ["Agarwal", "Srivastava", "Shukla", "Tripathi", "Verma", "Gupta", "Mishra", "Pandey", "Saxena", "Dixit", "Bajpai", "Awasthi", "Kapoor", "Khanna", "Singh", "Yadav", "Chaturvedi", "Rastogi", "Jaiswal", "Nigam"];
+  const LAST = ["Demowala", "Testwala", "Samplekar", "Jalebiwala", "Chaiwala", "Masalani", "Paneerkar", "Ladduwala", "Samosawala", "Kulfiwala", "Parathawala", "Lassiwala", "Chutneykar", "Pakodiwala", "Halwakar", "Biryaniwala", "Dosawala", "Rotiwala", "Pickleson", "Tadkawala"];
   const custs = Array.from({ length: 420 }, (_, i) => ({
     id: uid(),
-    phone: `90001${String(10000 + i).padStart(5, "0")}`,
+    phone: `50001${String(10000 + i).padStart(5, "0")}`,
     name: `${pick(FIRST)} ${pick(LAST)}`,
     birthday: chance(0.5) ? `19${70 + Math.floor(rnd() * 35)}-${String(1 + Math.floor(rnd() * 12)).padStart(2, "0")}-${String(1 + Math.floor(rnd() * 28)).padStart(2, "0")}` : null,
     marketingOk: chance(0.6),
@@ -315,7 +324,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
     const cashier = pick(cashiers[o.outletId]);
     const customer = (o.type === "dine_in" && chance(0.4)) || (o.type === "takeaway" && chance(0.3)) ? pickCustomer() : null;
     const number = nextNo(`ord:${o.outletId}:${o.date}`);
-    orders.push({ id: orderId, outletId: o.outletId, number, businessDate: o.date, type: o.type, source: o.source, tableId: o.tableId, guests: o.guests, captainId: captain, customerId: customer?.id ?? null, status: o.status, createdBy: captain ?? cashier, createdAt: o.at, closedAt: o.status === "settled" ? new Date(o.at.getTime() + (o.type === "dine_in" ? 45 + rnd() * 30 : 15 + rnd() * 10) * 60_000) : null, customerName: o.source === "swiggy" || o.source === "zomato" ? pick(["Rahul S.", "Priya K.", "Aman G.", "Sneha T."]) : "" });
+    orders.push({ id: orderId, outletId: o.outletId, number, businessDate: o.date, type: o.type, source: o.source, tableId: o.tableId, guests: o.guests, captainId: captain, customerId: customer?.id ?? null, status: o.status, createdBy: captain ?? cashier, createdAt: o.at, closedAt: o.status === "settled" ? new Date(o.at.getTime() + (o.type === "dine_in" ? 45 + rnd() * 30 : 15 + rnd() * 10) * 60_000) : null, customerName: o.source === "swiggy" || o.source === "zomato" ? pick(["Demo Guest A.", "Demo Guest B.", "Demo Guest C.", "Demo Guest D."]) : "" });
     // KOTs per station.
     const stationsHere = o.outletId === swn.id ? ["KITCHEN", "TANDOOR", "CHINESE", "SOUTH", "BEV"] : ["KITCHEN", "TANDOOR", "BEV"];
     const kotByStation = new Map<string, string>();
@@ -364,7 +373,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
     const fy = financialYear(o.date);
     const outletCode = o.outletId === swn.id ? "SWN" : "KKD";
     const billId = uid();
-    const settledAt = new Date(o.at.getTime() + (takeaway ? 12 : 50 + rnd() * 25) * 60_000);
+    const settledAt = new Date(Math.min(o.at.getTime() + (takeaway ? 12 : 50 + rnd() * 25) * MIN, now.getTime() - 2 * MIN));
     billRows.push({ id: billId, outletId: o.outletId, orderId, number: `${outletCode}/${shortFY(o.date)}/${String(nextNo(`bill:${o.outletId}:${fy}`)).padStart(5, "0")}`, businessDate: o.date, customerId: customer?.id ?? null, subtotal: res.subtotal, discount: res.discount, discountReason: discount ? pick(cfg.reasons.discount) : "", discountBy: discount ? cashier : null, packing: res.packing, taxable: res.taxable, taxTotal: res.taxTotal, taxes: res.taxes, roundOff: res.roundOff, total: res.total, paid: o.status === "settled" ? res.total : 0, status: o.status === "settled" ? "settled" : "open", taxMode: mode, printedCount: chance(0.03) ? 2 : 1, createdBy: cashier, createdAt: new Date(settledAt.getTime() - 5 * 60_000), settledAt: o.status === "settled" ? settledAt : null });
     live.forEach((r, i) => bItems.push({ billId, orderItemId: r.id!, name: r.variantName ? `${r.name} (${r.variantName})` : r.name, qty: r.qty, unitPrice: r.unitPrice + (r.addonTotal ?? 0), amount: amounts[i], taxGroupId: "gst5" }));
     if (o.status === "settled") {
@@ -395,7 +404,9 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
     return { orderId, total: res.total };
   };
 
-  const nowHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", hour12: false }).format(now));
+  // Today (relative to `now`): a lunch service that is over, then early bills of the current service.
+  const lunchEnd = Math.min(istInstant(today, "15:30").getTime(), now.getTime() - 150 * MIN);
+  const window = (from: number, to: number) => new Date(from + rnd() * (to - from));
   for (let d = DAYS; d >= 0; d--) {
     const date = addDays(today, -d);
     const dow = weekday(date);
@@ -403,13 +414,13 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
       const base = outletId === swn.id ? 105 : 80;
       const trend = 0.92 + (0.16 * (DAYS - d)) / Math.max(1, DAYS);
       let n = Math.round(base * DOW[dow] * trend * (0.9 + rnd() * 0.2));
-      if (d === 0) n = Math.round((n * Math.max(0, Math.min(23, nowHour) - 10)) / 13);
+      const lunch = Math.round(n * 0.42);
+      if (d === 0) n = lunch + Math.round(n * 0.23);
       const tbls = tablesByOutlet.get(outletId)!;
       for (let k = 0; k < n; k++) {
-        let hour = pickHour();
-        if (d === 0 && hour >= nowHour - 1) hour = Math.max(11, nowHour - 2);
-        const at = istInstant(date, `${String(hour).padStart(2, "0")}:${String(Math.floor(rnd() * 60)).padStart(2, "0")}`);
-        if (d === 0 && at.getTime() > now.getTime() - 60 * 60_000) continue;
+        let at: Date;
+        if (d === 0) at = k < lunch ? window(lunchEnd - 180 * MIN, lunchEnd) : window(now.getTime() - 145 * MIN, now.getTime() - 80 * MIN);
+        else at = istInstant(date, `${String(pickHour()).padStart(2, "0")}:${String(Math.floor(rnd() * 60)).padStart(2, "0")}`);
         const r = rnd();
         const kkdMix = outletId === kkd.id;
         const type: s.OrderType = r < (kkdMix ? 0.45 : 0.58) ? "dine_in" : r < (kkdMix ? 0.65 : 0.72) ? "takeaway" : "online";
@@ -426,13 +437,15 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
     const swnT = tablesByOutlet.get(swn.id)!;
     const kkdT = tablesByOutlet.get(kkd.id)!;
     const plan: [string, string, number, "new" | "preparing" | "ready" | "served", "open" | "billed", number][] = [
-      [swn.id, swnT[0].id, 2, "new", "open", 4],
-      [swn.id, swnT[1].id, 4, "preparing", "open", 12],
-      [swn.id, swnT[4].id, 5, "ready", "open", 24],
-      [swn.id, swnT[2].id, 3, "served", "billed", 55],
-      [swn.id, swnT[8].id, 4, "preparing", "open", 9],
-      [kkd.id, kkdT[0].id, 2, "preparing", "open", 7],
-      [kkd.id, kkdT[2].id, 3, "new", "open", 2],
+      [swn.id, swnT[0].id, 2, "new", "open", 10],
+      [swn.id, swnT[1].id, 4, "preparing", "open", 18],
+      [swn.id, swnT[4].id, 5, "ready", "open", 34],
+      [swn.id, swnT[2].id, 3, "served", "billed", 68],
+      [swn.id, swnT[7].id, 4, "served", "open", 52],
+      [swn.id, swnT[8].id, 4, "preparing", "open", 14],
+      [kkd.id, kkdT[0].id, 2, "preparing", "open", 22],
+      [kkd.id, kkdT[2].id, 3, "new", "open", 11],
+      [kkd.id, kkdT[4].id, 5, "served", "open", 61],
     ];
     for (const [outletId, tableId, guests, ks, status, ago] of plan) genOrder({ outletId, date: today, at: liveAt(ago), type: "dine_in", source: "captain", tableId, guests, status, kotStatus: ks });
   }
@@ -465,7 +478,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
       for (const [k, q] of u) {
         const qq = r3(q);
         stockMap.set(k, r3((stockMap.get(k) ?? 0) - qq));
-        moves.push({ outletId, ingredientId: ingId.get(k)!, qty: -qq, kind: "sale", unitCost: ingCost.get(k)!, refType: "seed-day", refId: date, reason: "Sales (daily total, demo history)", businessDate: date, by: null, at: istInstant(date, "23:30") });
+        moves.push({ outletId, ingredientId: ingId.get(k)!, qty: -qq, kind: "sale", unitCost: ingCost.get(k)!, refType: "seed-day", refId: date, reason: "Sales (daily total, demo history)", businessDate: date, by: null, at: notAfterNow(istInstant(date, "23:30")) });
       }
       // Wastage on perishables.
       for (const k of ["paneer", "cream", "milk", "tomato", "spinach", "chicken", "curd", "batter"]) {
@@ -473,7 +486,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
         const ing = ingByKey.get(k)!;
         const q = r3(Math.max(0.05, ing.par * scale * (0.01 + rnd() * 0.03)) * (ing.unit === "pc" ? 1 : 1));
         stockMap.set(k, r3(stockMap.get(k)! - q));
-        moves.push({ outletId, ingredientId: ingId.get(k)!, qty: -q, kind: "wastage", unitCost: ingCost.get(k)!, refType: "manual", reason: pick(cfg.reasons.wastage), businessDate: date, by: invUser, at: istInstant(date, "22:30") });
+        moves.push({ outletId, ingredientId: ingId.get(k)!, qty: -q, kind: "wastage", unitCost: ingCost.get(k)!, refType: "manual", reason: pick(cfg.reasons.wastage), businessDate: date, by: invUser, at: notAfterNow(istInstant(date, "22:30")) });
       }
       // Morning purchases for anything below reorder level (not on the last day, so some items show as low now).
       if (d === 0) continue;
@@ -496,15 +509,16 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
           subtotal += amount;
           purchaseLinesRows.push({ purchaseId: pid, ingredientId: ingId.get(l.k)!, qty: l.q, unitCost: cost, amount });
           stockMap.set(l.k, r3(stockMap.get(l.k)! + l.q));
-          moves.push({ outletId, ingredientId: ingId.get(l.k)!, qty: l.q, kind: "purchase", unitCost: cost, refType: "purchase", refId: pid, businessDate: pdate, by: invUser, at: istInstant(pdate, "09:30") });
+          moves.push({ outletId, ingredientId: ingId.get(l.k)!, qty: l.q, kind: "purchase", unitCost: cost, refType: "purchase", refId: pid, businessDate: pdate, by: invUser, at: notAfterNow(istInstant(pdate, "09:30")) });
         }
         const tax = sup === "grocery" || sup === "bev" ? Math.round(subtotal * 0.05) : 0;
-        purchasesRows.push({ id: pid, outletId, supplierId: supplierIds.get(sup)!, invoiceNo: `INV-${pdate.replace(/-/g, "").slice(2)}-${Math.floor(rnd() * 900 + 100)}`, date: pdate, subtotal, tax, total: subtotal + tax, by: invUser, createdAt: istInstant(pdate, "09:30") });
+        purchasesRows.push({ id: pid, outletId, supplierId: supplierIds.get(sup)!, invoiceNo: `INV-${pdate.replace(/-/g, "").slice(2)}-${Math.floor(rnd() * 900 + 100)}`, date: pdate, subtotal, tax, total: subtotal + tax, by: invUser, createdAt: notAfterNow(istInstant(pdate, "09:30")) });
       }
     }
     // Make the "low stock" story visible.
     if (outletId === kkd.id) stockMap.set("paneer", 2.4);
     if (outletId === swn.id) stockMap.set("cream", 1.8);
+    for (const i of INGREDIENTS) stockMap.set(i.key, r3(Math.max(stockMap.get(i.key)!, i.reorder * scale * 0.4))); // never negative on screen
     await bulk(db, s.stock, [...stockMap].map(([k, q]) => ({ outletId, ingredientId: ingId.get(k)!, qty: q })), 200);
   }
   await bulk(db, s.purchases, purchasesRows, 300);
@@ -524,7 +538,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
       closes.push({ outletId, businessDate: date, totals: { cash }, expectedCash: expected, countedCash: expected + variance, variance, note: variance ? "Short, will check CCTV" : "", closedBy: cashiers[outletId][1], closedAt: istInstant(addDays(date, 1), "00:15") });
     }
   }
-  for (const outletId of [swn.id, kkd.id]) floats.push({ outletId, businessDate: today, kind: "float", amount: cfg.ops.defaultFloat, reason: "Opening float", by: cashiers[outletId][0], at: istInstant(today, "10:30") });
+  for (const outletId of [swn.id, kkd.id]) floats.push({ outletId, businessDate: today, kind: "float", amount: cfg.ops.defaultFloat, reason: "Opening float", by: cashiers[outletId][0], at: notAfterNow(istInstant(today, "10:30")) });
   await bulk(db, s.dayCloses, closes, 200);
   await bulk(db, s.cashMoves, floats, 300);
 
@@ -538,11 +552,12 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
       const shift = u.role === "kitchen" || u.role === "inventory" ? "morning" : i % 2 ? "evening" : "full";
       if (weekday(date) === i % 7) return; // weekly off
       ros.push({ userId: u.id, date, shiftId: shift });
-      if (d <= 0) return;
+      if (d < 0) return;
       const start = cfg.shifts.find((x) => x.id === shift)!.start;
       const lateBy = chance(0.12) ? 12 + Math.floor(rnd() * 25) : Math.floor(rnd() * 8) - 5;
       const inAt = new Date(istInstant(date, start).getTime() + lateBy * 60_000);
-      att.push({ userId: u.id, outletId: u.outlet, date, clockIn: inAt, clockOut: new Date(inAt.getTime() + (7.5 + rnd() * 2) * 3600_000), lateMin: lateBy > cfg.ops.lateGraceMin ? lateBy : 0 });
+      if (d === 0 && inAt > now) return; // today: only shifts that have started, still clocked in
+      att.push({ userId: u.id, outletId: u.outlet, date, clockIn: inAt, clockOut: d === 0 ? null : new Date(inAt.getTime() + (7.5 + rnd() * 2) * 3600_000), lateMin: lateBy > cfg.ops.lateGraceMin ? lateBy : 0 });
     });
   }
   await bulk(db, s.roster, ros, 400);
@@ -551,24 +566,30 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
   // ---------- Reservations, waitlist, reviews ----------
   const resv: Ins<typeof s.reservations>[] = [];
   const swnT = tablesByOutlet.get(swn.id)!;
-  for (let d = -10; d <= 2; d++) {
-    const date = addDays(today, d);
-    const count = d === 0 ? 4 : d > 0 ? 3 : 2;
-    for (let k = 0; k < count; k++) {
-      const c = pickCustomer();
-      const time = pick(["13:00", "13:30", "20:00", "20:30", "21:00"]);
-      const at = istInstant(date, time);
-      const past = at.getTime() < now.getTime() - 30 * 60_000;
-      resv.push({ outletId: chance(0.75) ? swn.id : kkd.id, customerId: c.id, name: c.name, phone: c.phone, partySize: 2 + Math.floor(rnd() * 7), at, tableId: chance(0.5) ? pick(swnT).id : null, status: past ? (chance(0.85) ? "seated" : "no_show") : "booked", notes: pick(["", "", "Birthday celebration", "Window table please", "Kids chair needed", "Anniversary"]), source: pick(["phone", "walk-in", "whatsapp"]) });
-    }
+  const booking = (at: Date, outletId: string, tableId: string | null, status: "booked" | "seated" | "no_show") => {
+    const c = pickCustomer();
+    resv.push({ outletId, customerId: c.id, name: c.name, phone: c.phone, partySize: 2 + Math.floor(rnd() * 5), at, tableId, status, notes: pick(["", "", "Birthday celebration", "Window table please", "Kids chair needed", "Anniversary"]), source: pick(["phone", "walk-in", "whatsapp"]) });
+  };
+  const pastStatus = () => (chance(0.85) ? ("seated" as const) : ("no_show" as const));
+  for (let d = -10; d < 0; d++) for (let k = 0; k < 2; k++) booking(istInstant(addDays(today, d), pick(["13:00", "13:30", "20:00", "20:30", "21:00"])), chance(0.75) ? swn.id : kkd.id, null, pastStatus());
+  // Lunch today (over), tonight (from 45 minutes after `now`), tomorrow and the day after.
+  booking(new Date(lunchEnd - 120 * MIN), swn.id, null, "seated");
+  // Relative to now, but never at 4 am: a run at night or early morning books the coming evening.
+  const tonight = (afterMin: number, evening: string) => {
+    const at = new Date(Math.ceil((now.getTime() + afterMin * MIN) / (15 * MIN)) * 15 * MIN);
+    return istHour(at) >= 12 ? at : istInstant(istDate(at), evening);
+  };
+  booking(tonight(45, "19:30"), swn.id, swnT[9].id, "booked");
+  booking(tonight(90, "20:15"), swn.id, swnT[11].id, "booked");
+  booking(tonight(120, "21:00"), kkd.id, null, "booked");
+  for (const d of [1, 2]) {
+    for (const [time, table] of [["13:00", 4], ["20:00", 5], ["20:30", 9]] as const) booking(istInstant(addDays(today, d), time), swn.id, swnT[table].id, "booked");
   }
-  // Keep upcoming bookings on distinct outlets/tables valid (tables only for Swaroop Nagar bookings).
-  for (const r of resv) if (r.outletId !== swn.id) r.tableId = null;
   await bulk(db, s.reservations, resv, 200);
   if (live) {
     await db.insert(s.waitlist).values([
-      { outletId: swn.id, name: "Manish Rastogi", phone: "9000150001", partySize: 4, quotedMin: 15, createdAt: new Date(now.getTime() - 6 * 60_000) },
-      { outletId: swn.id, name: "Sakshi Nigam", phone: "9000150002", partySize: 2, quotedMin: 10, status: "notified", createdAt: new Date(now.getTime() - 14 * 60_000) },
+      { outletId: swn.id, name: "Manish Demowala", phone: "5000150001", partySize: 4, quotedMin: 15, createdAt: new Date(now.getTime() - 6 * 60_000) },
+      { outletId: swn.id, name: "Sakshi Testwala", phone: "5000150002", partySize: 2, quotedMin: 10, status: "notified", createdAt: new Date(now.getTime() - 14 * 60_000) },
     ]);
   }
   const REVIEWS: [number, string][] = [
@@ -590,7 +611,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
     [5, "Lovely ambience upstairs, cold coffee and brownie were great."],
   ];
   await db.insert(s.reviews).values(
-    REVIEWS.map(([rating, text], i) => ({ outletId: i % 3 === 0 ? kkd.id : swn.id, platform: pick(["Google", "Zomato", "Swiggy"]), rating, author: `${pick(FIRST)} ${pick(LAST)[0]}.`, text, at: new Date(now.getTime() - (i * 2 + 1) * 86400_000), ...(i > 11 ? { reply: "Thank you for your feedback! (DEMO reply)", repliedAt: new Date(now.getTime() - i * 86400_000) } : {}) })),
+    REVIEWS.map(([rating, text], i) => ({ outletId: i % 3 === 0 ? kkd.id : swn.id, platform: pick(["Google", "Zomato", "Swiggy"]), rating, author: `${pick(FIRST)} (demo)`, text, at: new Date(now.getTime() - (i * 2 + 1) * 86400_000), ...(i > 11 ? { reply: "Thank you for your feedback! (DEMO reply)", repliedAt: new Date(now.getTime() - i * 86400_000) } : {}) })),
   );
 
   // ---------- Live QR order + table request ----------

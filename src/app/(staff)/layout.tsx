@@ -59,11 +59,6 @@ export default async function StaffLayout({ children }: { children: React.ReactN
       </a>
       <SideNav items={items} name={brand.shortName} tagline={outletName ?? brand.tagline} />
       <div className="lg:pl-60">
-        {process.env.SHOW_DEMO_BANNER === "1" && (
-          <div className="no-print bg-amber-300 px-4 py-1 text-center text-xs font-medium text-amber-950" data-testid="demo-banner">
-            DEMO DATA · fictional restaurant, staff and guests · do not enter real guest information yet
-          </div>
-        )}
         <header className="no-print sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b bg-white px-4 pl-14 lg:pl-8">
           <div className="flex min-w-0 items-center gap-3">
             <p className="hidden text-sm text-muted-foreground md:block">
@@ -95,6 +90,11 @@ export default async function StaffLayout({ children }: { children: React.ReactN
             </form>
           </div>
         </header>
+        {process.env.SHOW_DEMO_BANNER === "1" && (
+          <div className="no-print bg-amber-300 px-4 py-1 text-center text-xs font-medium text-amber-950" data-testid="demo-banner">
+            DEMO DATA · fictional restaurant, staff and guests · do not enter real guest information yet
+          </div>
+        )}
         <main id="main" tabIndex={-1} className="mx-auto outline-none max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
     </div>

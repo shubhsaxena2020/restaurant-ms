@@ -1,10 +1,10 @@
-/** Indian mobile numbers: stored as 10 digits starting 6-9. */
+/** Indian mobile numbers: stored as 10 digits starting 6-9. 5000xxxxxx (nobody's mobile) is the demo data range. */
 export function normalizePhone(input: string | null | undefined): string | null {
   if (!input) return null;
   let d = String(input).replace(/\D/g, "");
   if (d.length === 12 && d.startsWith("91")) d = d.slice(2);
   else if (d.length === 11 && d.startsWith("0")) d = d.slice(1);
-  return /^[6-9]\d{9}$/.test(d) ? d : null;
+  return /^([6-9]\d{9}|5000\d{6})$/.test(d) ? d : null;
 }
 
 export function formatPhone(p: string | null | undefined): string {

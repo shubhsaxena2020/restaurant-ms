@@ -67,7 +67,7 @@ export function CommandPalette({ groups }: { groups: PaletteGroup[] }) {
         <Search className="h-3.5 w-3.5" aria-hidden />
         <span className="sr-only">Open command palette:</span>
         <span className="hidden sm:inline">Search</span>
-        <kbd className="rounded border border-stone-200 px-1 font-mono text-[11px] text-stone-600">Ctrl K</kbd>
+        <kbd className="hidden rounded border border-stone-200 px-1 font-mono sm:inline text-[11px] text-stone-600">Ctrl K</kbd>
       </button>
       <Command.Dialog
         open={open}

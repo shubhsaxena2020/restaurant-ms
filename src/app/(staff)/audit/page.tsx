@@ -31,7 +31,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         </Button>
       </form>
       <Section bodyClassName="p-0">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className="w-full text-sm" data-testid="audit-table">
             <thead className="bg-stone-50 text-left text-xs text-muted-foreground">
               <tr>

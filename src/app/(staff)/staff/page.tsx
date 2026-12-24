@@ -33,7 +33,7 @@ export default async function StaffPage() {
     <div className="grid gap-4">
       <PageHeader title="Staff & attendance" description="Logins, roles, weekly roster and attendance (late marks use the rostered shift start plus the grace minutes in Settings)." />
       <Section title={`Team (${staff.length})`} bodyClassName="p-0">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className="w-full text-sm">
             <thead className="bg-stone-50 text-left text-xs text-muted-foreground">
               <tr>
@@ -91,7 +91,7 @@ export default async function StaffPage() {
         </div>
       </Section>
       <Section title="Roster: next 7 days" bodyClassName="p-0">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className="w-full text-xs">
             <thead className="bg-stone-50 text-left text-muted-foreground">
               <tr>
@@ -121,7 +121,7 @@ export default async function StaffPage() {
         </div>
       </Section>
       <Section title="Attendance: last 7 days" description="✓ on time · L late · — absent / off" bodyClassName="p-0">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className="w-full text-xs">
             <thead className="bg-stone-50 text-left text-muted-foreground">
               <tr>

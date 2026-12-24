@@ -59,7 +59,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
         if (!list.length) return null;
         return (
           <Section key={c.id} title={c.name} description={`KOT station ${c.stationCode}${c.active ? "" : " · hidden"}`} bodyClassName="p-0">
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0}>
               <table className="w-full text-sm">
                 <thead className="bg-stone-50 text-left text-xs text-muted-foreground">
                   <tr>

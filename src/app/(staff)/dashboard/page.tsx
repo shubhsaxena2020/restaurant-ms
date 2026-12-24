@@ -42,9 +42,13 @@ export default async function Dashboard() {
   const low = stock.filter((s) => s.low);
   const busy = floor.tables.filter((x) => x.orderId).length;
   // Compare with last week's same weekday up to the same hour (today is still in progress).
-  const nowHour = istHour(new Date());
-  const lwSoFar = hoursLw.filter((x) => x.hour <= nowHour).reduce((s, x) => s + x.net, 0);
-  const delta = lwSoFar ? Math.round(((t.net - lwSoFar) * 100) / lwSoFar) : null;
+  // Hours are ordered from the day cut-off, so 1 am counts as the end of the day, not its start.
+  const dayHour = (h: number) => (h - ops.dayCutoffHour + 24) % 24;
+  const nowHour = dayHour(istHour(new Date()));
+  const lwSoFar = hoursLw.filter((x) => dayHour(x.hour) <= nowHour).reduce((s, x) => s + x.net, 0);
+  const change = lwSoFar ? Math.round(((t.net - lwSoFar) * 100) / lwSoFar) : null;
+  // Over double means last week had barely started by this hour: the percentage says nothing.
+  const delta = change != null && change <= 100 ? change : null;
   const channels = new Map<string, { label: string; orders: number; net: number; online: boolean }>();
   for (const c of chan) {
     const label = c.type === "online" ? c.source : c.type.replace("_", "-");

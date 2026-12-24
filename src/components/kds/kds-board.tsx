@@ -150,7 +150,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
                       {t.source === "swiggy" || t.source === "zomato" ? ` · ${t.source}` : ""}
                     </p>
                   </div>
-                  <span className={cn("tabular rounded-md px-2 py-1 text-sm font-bold", mins >= lateMin ? "bg-red-600" : mins >= warnMin ? "bg-amber-500 text-stone-950" : "bg-stone-700")}>{mins}m</span>
+                  <span className={cn("tabular rounded-md px-2 py-1 text-sm font-bold", mins >= lateMin ? "bg-red-700" : mins >= warnMin ? "bg-amber-500 text-stone-950" : "bg-stone-700")}>{mins}m</span>
                 </div>
                 <ul className="flex-1 space-y-1 px-3 py-2">
                   {t.items.map((i) => (
