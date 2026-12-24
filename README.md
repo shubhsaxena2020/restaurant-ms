@@ -51,7 +51,7 @@ npm run db:migrate && npm run db:seed        # seed skips if users exist; SEED_D
 npm run dev                                  # http://localhost:3000
 npm test                                     # unit tests; add TEST_DATABASE_URL=postgres://… (separate DB) for the real-Postgres race tests
 npm run build && npx next start -p 3217
-E2E_BASE_URL=http://localhost:3217 npm run test:e2e   # Playwright, desktop + Pixel 7
+E2E_BASE_URL=http://localhost:3217 npm run test:e2e   # Playwright, desktop + Pixel 7 (local app and database only)
 ```
 
 There is **no in-memory fallback** in the app: without a database it refuses to start its data layer and `/api/health` returns 503 (the Gym MS lesson: per-instance demo databases broke production). After changing `src/db/schema.ts`: `npm run db:generate`.
@@ -64,7 +64,7 @@ There is **no in-memory fallback** in the app: without a database it refuses to 
 
 - `npm test`: 62 unit tests (Vitest): pure GST/AI maths, domain flows on PGlite, and **true-parallel races on a real Postgres** when `TEST_DATABASE_URL` points at a spare database (KOT and bill numbering, last free table, stock deduction, double settle, duplicate webhooks).
 - `npm run test:e2e`: 30 Playwright tests, desktop and Pixel 7 (captain app, guest QR menu).
-- CI on every push: lint, typecheck, unit + races on a Postgres service, migrate + seed twice, build, E2E against Postgres. A manual workflow ("E2E against production") runs the E2E suite against the live site from GitHub's network.
+- CI on every push: lint, typecheck, unit + races on a Postgres service, migrate + seed twice, build, E2E against Postgres. The E2E tests write data, so they refuse to run unless both the app and its database are local; never point them at the live demo.
 - `node scripts/perf-nav.mjs <url>`: page-load timings as the demo owner.
 - Details and the bug log: [docs/QA.md](docs/QA.md).
 
