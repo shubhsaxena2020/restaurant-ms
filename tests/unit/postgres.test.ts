@@ -3,13 +3,14 @@
  * so races only show up here. Runs when TEST_DATABASE_URL is set (CI service container or a local
  * Docker Postgres). The database is wiped, migrated and seeded first.
  */
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import * as schema from "@/db/schema";
 import type { DB } from "@/db";
-import { nextCounter } from "@/db";
+import { getDb, nextCounter } from "@/db";
+import { refreshDemoIfStale } from "@/db/demo-reset";
 import { LOCKDOWN_SQL } from "@/db/lockdown";
 import { generateBill, nextBillNumber, settleBill } from "@/server/billing";
 import { acceptAggregatorOrder, ingestAggregatorOrder } from "@/server/online";
@@ -106,5 +107,29 @@ d("real Postgres concurrency", () => {
     expect(res.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const orders = await f.db.select().from(schema.orders).where(eq(schema.orders.source, "zomato"));
     expect(orders.filter((o) => o.notes.includes("ZORACE1"))).toHaveLength(1);
+  });
+
+  it("a second request during the sign-in demo refresh does not close the database connection under it", async () => {
+    vi.stubEnv("DATABASE_URL", url!);
+    vi.stubEnv("SHOW_DEMO_BANNER", "1");
+    vi.stubEnv("DEMO_AUTO_REFRESH", "1");
+    await client`update audit_log set at = now() - interval '3 hours'`;
+    const db = await getDb();
+    const errors = vi.spyOn(console, "error");
+    // Hold the reset lock from outside, so the refresh runs longer than the pool's 5 s idle limit.
+    const other = await client.reserve();
+    await other`select pg_advisory_lock(hashtext('rms-demo-reset'))`;
+    const refresh = refreshDemoIfStale(db);
+    await new Promise((r) => setTimeout(r, 6_500));
+    await (await getDb()).execute(sql`select 1`);
+    await other`insert into audit_log (user_name, action) values ('x', 'order.cancel')`; // now somebody is busy: nothing to rebuild
+    await other`select pg_advisory_unlock(hashtext('rms-demo-reset'))`;
+    other.release();
+    expect(await refresh).toBe(false);
+    await db.execute(sql`select 1`); // the sign-in goes on with the same connection
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+    vi.unstubAllEnvs();
+    await (globalThis as unknown as { __rmsPg: { client: ReturnType<typeof postgres> } }).__rmsPg.client.end();
   });
 });

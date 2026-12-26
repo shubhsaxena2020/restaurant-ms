@@ -3,7 +3,7 @@
  * settings; replaces everything else. One transaction: it either fully happens or not at all.
  */
 import { and, desc, eq, getTableName, gt, like, not, sql } from "drizzle-orm";
-import type { DB } from "./index";
+import { keepPool, type DB } from "./index";
 import * as s from "./schema";
 import { seed, type Reuse } from "./seed";
 import { businessDate } from "@/lib/time";
@@ -38,12 +38,12 @@ async function reuseIds(db: DB): Promise<Reuse> {
   const [outlets, tables, users] = await Promise.all([
     db.select().from(s.outlets),
     db.select({ id: s.tables.id, name: s.tables.name, code: s.outlets.code }).from(s.tables).innerJoin(s.outlets, eq(s.outlets.id, s.tables.outletId)),
-    db.select({ id: s.users.id, email: s.users.email }).from(s.users),
+    db.select({ id: s.users.id, email: s.users.email, phone: s.users.phone }).from(s.users),
   ]);
   return {
     outlets: new Map(outlets.map((o) => [o.code, o.id])),
     tables: new Map(tables.map((t) => [`${t.code}/${t.name}`, t.id])),
-    users: new Map(users.flatMap((u) => (u.email ? [[u.email.toLowerCase(), u.id] as const] : []))),
+    users: new Map(users.flatMap((u) => [u.email?.toLowerCase(), u.phone].flatMap((k) => (k ? [[k, u.id] as const] : [])))),
   };
 }
 
@@ -92,7 +92,7 @@ export async function refreshDemoIfStale(db: DB): Promise<boolean> {
   try {
     if (!(await demoIsStale(db))) return false;
     // Checked again under the lock, so two people signing in together rebuild once.
-    return (await resetDemo(db, { apply: true, days: 35, onlyIf: (tx) => demoIsStale(tx) })) !== null;
+    return (await keepPool(() => resetDemo(db, { apply: true, days: 35, onlyIf: (tx) => demoIsStale(tx) }))) !== null;
   } catch (e) {
     console.error("demo refresh failed:", (e as Error).message.slice(0, 300));
     return false;
