@@ -164,7 +164,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
                 <button
                   onClick={() => bump(t.id)}
                   disabled={busy === t.id || !hydrated}
-                  className={cn("m-2 rounded-lg py-3 text-base font-bold disabled:opacity-60", t.kind === "cancel" ? "bg-red-600" : t.status === "new" ? "bg-sky-700" : "bg-emerald-700")}
+                  className={cn("m-2 rounded-lg py-3 text-base font-bold disabled:opacity-60", t.kind === "cancel" ? "bg-red-700" : t.status === "new" ? "bg-sky-700" : "bg-emerald-700")}
                   data-testid="kds-bump"
                 >
                   {t.kind === "cancel" ? "Acknowledge" : t.status === "new" ? "Start cooking" : "Ready ✓"}
