@@ -322,6 +322,8 @@ describe("inventory, guests and staff", () => {
   });
 
   it("clock-in once per day", async () => {
+    // The demo seed clocks in shifts that have already started, so this depends on the time of day.
+    await f.db.delete(s.attendance).where(eq(s.attendance.userId, f.captain.id));
     await clockIn(f.db, { userId: f.captain.id, outletId: f.swn.id });
     await expect(clockIn(f.db, { userId: f.captain.id, outletId: f.swn.id })).rejects.toThrow(/already/);
   });
