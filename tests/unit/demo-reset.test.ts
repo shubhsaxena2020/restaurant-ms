@@ -47,6 +47,14 @@ describe("demo reset", () => {
     expect(new Set((await f.db.select().from(s.kots)).map((k) => k.status))).toEqual(new Set(["new", "preparing", "ready", "served"]));
   });
 
+  it("still works after a visitor changed a demo user's email", async () => {
+    const f = await fixture();
+    await f.db.update(s.users).set({ email: "changed@kesar.demo" }).where(eq(s.users.id, f.captain.id));
+    await resetDemo(f.db, { apply: true, days: 1 });
+    const [kept] = await f.db.select().from(s.users).where(eq(s.users.id, f.captain.id));
+    expect(kept.email).toBe("changed@kesar.demo");
+  });
+
   it("is stale after two hours, but not while somebody is using it", async () => {
     const f = await fixture();
     expect(await demoIsStale(f.db)).toBe(false);

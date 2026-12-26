@@ -184,7 +184,7 @@ export async function seed(db: DB, opts: { days?: number; live?: boolean; now?: 
     { name: "Kakadeo Kitchen (KDS)", email: "kitchen.kkd@kesar.demo", phone: "9000020032", role: "kitchen", outlet: kkd.id },
     { name: "Suresh Pal (Store)", email: "inventory@kesar.demo", phone: "9000020041", role: "inventory", outlet: swn.id },
   ];
-  const staff = staffDefs.map((d) => ({ id: reuse?.users.get(d.email!) ?? uid(), ...d }));
+  const staff = staffDefs.map((d) => ({ id: reuse?.users.get(d.email!) ?? reuse?.users.get(d.phone) ?? uid(), ...d }));
   await db.insert(s.users).values(staff.map((u) => ({ id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, outletId: u.outlet, passwordHash: hashes[u.role as keyof typeof hashes] }))).onConflictDoNothing(); // existing accounts stay as they are
   const sid = (email: string) => staff.find((u) => u.email === email)!.id;
   const captains = { [swn.id]: [sid("captain@kesar.demo"), sid("captain2@kesar.demo"), sid("captain3@kesar.demo")], [kkd.id]: [sid("captain.kkd@kesar.demo"), sid("captain2.kkd@kesar.demo")] };
