@@ -83,7 +83,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
       </form>
       <Section bodyClassName="p-0">
         {rows.length ? (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full text-sm">
               <thead className="bg-stone-50 text-left text-xs text-muted-foreground">
                 <tr>

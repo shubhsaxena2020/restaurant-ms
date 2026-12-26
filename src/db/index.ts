@@ -66,6 +66,21 @@ export async function getDb(): Promise<DB> {
   return db;
 }
 
+/**
+ * Marks the pool as in use while a job longer than IDLE_RECYCLE_MS runs on it; without this the
+ * next request would take it for idle and close it under the job.
+ */
+export async function keepPool<T>(job: () => Promise<T>): Promise<T> {
+  const beat = setInterval(() => {
+    if (g.__rmsPg) g.__rmsPg.lastUsed = Date.now();
+  }, IDLE_RECYCLE_MS / 5);
+  try {
+    return await job();
+  } finally {
+    clearInterval(beat);
+  }
+}
+
 /** Rows from db.execute() for both postgres-js (array) and PGlite ({ rows }). */
 export function rowsOf<T>(res: unknown): T[] {
   return (Array.isArray(res) ? res : (res as { rows: T[] }).rows) as T[];

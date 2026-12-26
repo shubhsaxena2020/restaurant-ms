@@ -6,10 +6,12 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { refreshDemoIfStale } from "@/db/demo-reset";
 import { userSessions, users } from "@/db/schema";
 import { toActionError, UserError, type ActionState } from "@/lib/action";
 import { audit } from "@/lib/audit";
 import { clearSessionCookie, clientIp, createSessionCookie, getUser, invalidateSessionCache, requirePerm } from "@/lib/auth";
+import { invalidateCatalog } from "@/server/views";
 import { OUTLET_COOKIE } from "@/lib/outlet";
 import { homeFor } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
@@ -49,6 +51,8 @@ export async function loginAction(_: ActionState, fd: FormData): Promise<ActionS
       throw new UserError(fails >= MAX_FAILS ? `Too many wrong passwords. Account locked for ${LOCK_MINUTES} minutes.` : "Wrong email/mobile or password.");
     }
     resetRateLimit(failKey);
+    // Hosted demo only (off by default): rebuild stale demo data before the first screen is shown.
+    if (await refreshDemoIfStale(db)) invalidateCatalog();
     const h = await headers();
     await createSessionCookie({ id: u.id, role: u.role, sessionVersion: u.sessionVersion }, { ip, userAgent: h.get("user-agent") ?? "" });
     await Promise.all([

@@ -166,7 +166,7 @@ function CsvLink({ href }: { href: string }) {
 
 function Table({ head, rows }: { head: string[]; rows: (string | number)[][] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" tabIndex={0}>
       <table className="w-full text-sm">
         <thead className="bg-stone-50 text-left text-xs text-muted-foreground">
           <tr>

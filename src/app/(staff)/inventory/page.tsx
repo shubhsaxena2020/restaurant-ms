@@ -72,7 +72,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       </nav>
       {tab === "stock" && (
         <Section bodyClassName="p-0">
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto" tabIndex={0}>
             <table className="w-full text-sm" data-testid="stock-table">
               <thead className="bg-stone-50 text-left text-xs text-muted-foreground">
                 <tr>
@@ -217,7 +217,7 @@ async function Moves({ outletId }: { outletId: string }) {
   const rows = await db.select({ m: stockMoves, name: ingredients.name, unit: ingredients.unit }).from(stockMoves).innerJoin(ingredients, eq(ingredients.id, stockMoves.ingredientId)).where(eq(stockMoves.outletId, outletId)).orderBy(desc(stockMoves.at)).limit(120);
   return (
     <Section title="Latest stock movements" bodyClassName="p-0">
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" tabIndex={0}>
         <table className="w-full text-sm">
           <thead className="bg-stone-50 text-left text-xs text-muted-foreground">
             <tr>

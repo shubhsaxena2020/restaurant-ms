@@ -150,7 +150,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
                       {t.source === "swiggy" || t.source === "zomato" ? ` · ${t.source}` : ""}
                     </p>
                   </div>
-                  <span className={cn("tabular rounded-md px-2 py-1 text-sm font-bold", mins >= lateMin ? "bg-red-600" : mins >= warnMin ? "bg-amber-500 text-stone-950" : "bg-stone-700")}>{mins}m</span>
+                  <span className={cn("tabular rounded-md px-2 py-1 text-sm font-bold", mins >= lateMin ? "bg-red-700" : mins >= warnMin ? "bg-amber-500 text-stone-950" : "bg-stone-700")}>{mins}m</span>
                 </div>
                 <ul className="flex-1 space-y-1 px-3 py-2">
                   {t.items.map((i) => (
@@ -164,7 +164,7 @@ export function KdsBoard({ stations, warnMin, lateMin, outletName, userName, bac
                 <button
                   onClick={() => bump(t.id)}
                   disabled={busy === t.id || !hydrated}
-                  className={cn("m-2 rounded-lg py-3 text-base font-bold disabled:opacity-60", t.kind === "cancel" ? "bg-red-600" : t.status === "new" ? "bg-sky-700" : "bg-emerald-700")}
+                  className={cn("m-2 rounded-lg py-3 text-base font-bold disabled:opacity-60", t.kind === "cancel" ? "bg-red-700" : t.status === "new" ? "bg-sky-700" : "bg-emerald-700")}
                   data-testid="kds-bump"
                 >
                   {t.kind === "cancel" ? "Acknowledge" : t.status === "new" ? "Start cooking" : "Ready ✓"}

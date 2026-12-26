@@ -137,7 +137,7 @@ export default async function AiPage() {
         )}
       </Section>
       <Section id="reorder" title={`Reorder suggestions · ${outlet?.name}`} description="Daily use from tomorrow's forecast × recipes (or last 14 days' actual use, whichever is higher) × (supplier lead time + 2 days cover) + 20% safety − stock, rounded to the pack size.">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto" tabIndex={0}>
           <table className="w-full text-sm" data-testid="reorder">
             <thead className="text-left text-xs text-muted-foreground">
               <tr>

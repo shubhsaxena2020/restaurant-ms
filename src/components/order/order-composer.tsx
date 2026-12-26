@@ -128,7 +128,7 @@ export function OrderComposer({ order, catalog, perms, reasons, tables, layout, 
   const itemsList = (
     <ul className="divide-y rounded-lg border bg-white" data-testid="order-items">
       {sent.map((i) => (
-        <li key={i.id} className={cn("flex items-start gap-2 px-3 py-2 text-sm", i.status === "cancelled" && "opacity-50")}>
+        <li key={i.id} className={cn("flex items-start gap-2 px-3 py-2 text-sm", i.status === "cancelled" && "bg-stone-50")}>
           <FoodMark type={catalog.items.find((c) => c.id === i.itemId)?.foodType ?? "veg"} className="mt-1" />
           <div className="min-w-0 flex-1">
             <p className={cn("font-medium", i.status === "cancelled" && "line-through")}>
